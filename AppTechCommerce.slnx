@@ -1,0 +1,23 @@
+<Solution>
+    <Configurations>
+        <Platform Name="Any CPU" />
+    </Configurations>
+    <Folder Name="/src/">
+        <Project Path="src/AppTechCommerce.Domain/AppTechCommerce.Domain.csproj" />
+        <Project Path="src/AppTechCommerce.Application/AppTechCommerce.Application.csproj" />
+        <Project Path="src/AppTechCommerce.EntityFrameworkCore/AppTechCommerce.EntityFrameworkCore.csproj" />
+        <Project Path="src/AppTechCommerce.Domain.Shared/AppTechCommerce.Domain.Shared.csproj" />
+        <Project Path="src/AppTechCommerce.Application.Contracts/AppTechCommerce.Application.Contracts.csproj" />
+        <Project Path="src/AppTechCommerce.HttpApi/AppTechCommerce.HttpApi.csproj" />
+        <Project Path="src/AppTechCommerce.HttpApi.Client/AppTechCommerce.HttpApi.Client.csproj" />
+        <Project Path="src/AppTechCommerce.DbMigrator/AppTechCommerce.DbMigrator.csproj" />
+        <Project Path="src/AppTechCommerce.HttpApi.Host/AppTechCommerce.HttpApi.Host.csproj" />
+    </Folder>
+    <Folder Name="/test/">
+        <Project Path="test/AppTechCommerce.Application.Tests/AppTechCommerce.Application.Tests.csproj" />
+        <Project Path="test/AppTechCommerce.EntityFrameworkCore.Tests/AppTechCommerce.EntityFrameworkCore.Tests.csproj" />
+        <Project Path="test/AppTechCommerce.TestBase/AppTechCommerce.TestBase.csproj" />
+        <Project Path="test/AppTechCommerce.Domain.Tests/AppTechCommerce.Domain.Tests.csproj" />
+        <Project Path="test/AppTechCommerce.HttpApi.Client.ConsoleTestApp/AppTechCommerce.HttpApi.Client.ConsoleTestApp.csproj" />
+    </Folder>
+</Solution>

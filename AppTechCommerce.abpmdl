@@ -1,0 +1,109 @@
+{
+  "template": "app",
+  "imports": {
+    "Volo.Abp.LeptonXLiteTheme": {
+      "version": "5.1.0",
+      "isInstalled": true,
+      "creationTime": "03/08/2026 13:20:31 +00:00"
+    },
+    "Volo.Abp.Account": {
+      "version": "10.1.0",
+      "isInstalled": true,
+      "creationTime": "03/08/2026 13:20:31 +00:00"
+    },
+    "Volo.Abp.OpenIddict": {
+      "version": "10.1.0",
+      "isInstalled": true,
+      "creationTime": "03/08/2026 13:20:31 +00:00"
+    },
+    "Volo.Abp.Identity": {
+      "version": "10.1.0",
+      "isInstalled": true,
+      "creationTime": "03/08/2026 13:20:31 +00:00"
+    },
+    "Volo.Abp.TenantManagement": {
+      "version": "10.1.0",
+      "isInstalled": true,
+      "creationTime": "03/08/2026 13:20:31 +00:00"
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "10.1.0",
+      "isInstalled": true,
+      "creationTime": "03/08/2026 13:20:31 +00:00"
+    },
+    "Volo.Abp.PermissionManagement": {
+      "version": "10.1.0",
+      "isInstalled": true,
+      "creationTime": "03/08/2026 13:20:31 +00:00"
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "10.1.0",
+      "isInstalled": true,
+      "creationTime": "03/08/2026 13:20:31 +00:00"
+    }
+  },
+  "folders": {
+    "items": {
+      "src": {},
+      "test": {}
+    }
+  },
+  "packages": {
+    "AppTechCommerce.Application": {
+      "path": "src/AppTechCommerce.Application/AppTechCommerce.Application.abppkg",
+      "folder": "src"
+    },
+    "AppTechCommerce.Application.Tests": {
+      "path": "test/AppTechCommerce.Application.Tests/AppTechCommerce.Application.Tests.abppkg",
+      "folder": "test"
+    },
+    "AppTechCommerce.Domain.Shared": {
+      "path": "src/AppTechCommerce.Domain.Shared/AppTechCommerce.Domain.Shared.abppkg",
+      "folder": "src"
+    },
+    "AppTechCommerce.Application.Contracts": {
+      "path": "src/AppTechCommerce.Application.Contracts/AppTechCommerce.Application.Contracts.abppkg",
+      "folder": "src"
+    },
+    "AppTechCommerce.HttpApi": {
+      "path": "src/AppTechCommerce.HttpApi/AppTechCommerce.HttpApi.abppkg",
+      "folder": "src"
+    },
+    "AppTechCommerce.HttpApi.Client": {
+      "path": "src/AppTechCommerce.HttpApi.Client/AppTechCommerce.HttpApi.Client.abppkg",
+      "folder": "src"
+    },
+    "AppTechCommerce.EntityFrameworkCore.Tests": {
+      "path": "test/AppTechCommerce.EntityFrameworkCore.Tests/AppTechCommerce.EntityFrameworkCore.Tests.abppkg",
+      "folder": "test"
+    },
+    "AppTechCommerce.EntityFrameworkCore": {
+      "path": "src/AppTechCommerce.EntityFrameworkCore/AppTechCommerce.EntityFrameworkCore.abppkg",
+      "folder": "src"
+    },
+    "AppTechCommerce.TestBase": {
+      "path": "test/AppTechCommerce.TestBase/AppTechCommerce.TestBase.abppkg",
+      "folder": "test"
+    },
+    "AppTechCommerce.Domain.Tests": {
+      "path": "test/AppTechCommerce.Domain.Tests/AppTechCommerce.Domain.Tests.abppkg",
+      "folder": "test"
+    },
+    "AppTechCommerce.HttpApi.Client.ConsoleTestApp": {
+      "path": "test/AppTechCommerce.HttpApi.Client.ConsoleTestApp/AppTechCommerce.HttpApi.Client.ConsoleTestApp.abppkg",
+      "folder": "test"
+    },
+    "AppTechCommerce.DbMigrator": {
+      "path": "src/AppTechCommerce.DbMigrator/AppTechCommerce.DbMigrator.abppkg",
+      "folder": "src"
+    },
+    "AppTechCommerce.HttpApi.Host": {
+      "path": "src/AppTechCommerce.HttpApi.Host/AppTechCommerce.HttpApi.Host.abppkg",
+      "folder": "src"
+    },
+    "AppTechCommerce.Domain": {
+      "path": "src/AppTechCommerce.Domain/AppTechCommerce.Domain.abppkg",
+      "folder": "src"
+    }
+  }
+}
