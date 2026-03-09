@@ -1,3 +1,4 @@
+using AppTechCommerce.Products;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
 using Volo.Abp.BackgroundJobs.EntityFrameworkCore;
@@ -25,6 +26,8 @@ public class AppTechCommerceDbContext :
     ITenantManagementDbContext,
     IIdentityDbContext
 {
+    public DbSet<Product> Products { get; set; }
+
     /* Add DbSet properties for your Aggregate Roots / Entities here. */
 
 
@@ -81,11 +84,15 @@ public class AppTechCommerceDbContext :
         
         /* Configure your own tables/entities inside here */
 
-        //builder.Entity<YourEntity>(b =>
-        //{
-        //    b.ToTable(AppTechCommerceConsts.DbTablePrefix + "YourEntities", AppTechCommerceConsts.DbSchema);
-        //    b.ConfigureByConvention(); //auto configure for the base class props
-        //    //...
-        //});
+        builder.Entity<Product>(b =>
+        {
+            b.ToTable(AppTechCommerceConsts.DbTablePrefix + "Products", AppTechCommerceConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(p => p.Name).IsRequired().HasMaxLength(ProductConsts.MaxNameLength);
+            b.Property(p => p.Description).HasMaxLength(ProductConsts.MaxDescriptionLength);
+            b.Property(p => p.Price).HasColumnType("numeric(18,2)");
+            b.Property(p => p.Sku).IsRequired().HasMaxLength(ProductConsts.MaxSkuLength);
+            b.HasIndex(p => p.Sku).IsUnique();
+        });
     }
 }

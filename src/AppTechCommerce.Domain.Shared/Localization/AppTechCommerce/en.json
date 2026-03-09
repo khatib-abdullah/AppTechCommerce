@@ -4,6 +4,13 @@
     "AppName": "AppTechCommerce",
     "Menu:Home": "Home",
     "LongWelcomeMessage": "Welcome to the application. This is a startup project based on the ABP framework. For more information visit",
-    "Welcome": "Welcome"
+    "Welcome": "Welcome",
+
+    "Permission:Products": "Products",
+    "Permission:Products.Create": "Create",
+    "Permission:Products.Edit": "Edit",
+    "Permission:Products.Delete": "Delete",
+
+    "AppTechCommerce:Products:00001": "A product with SKU '{Sku}' already exists."
   }
 }

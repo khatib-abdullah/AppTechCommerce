@@ -1,4 +1,5 @@
 using System;
+using AppTechCommerce.Products;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.Uow;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
@@ -47,6 +48,7 @@ public class AppTechCommerceEntityFrameworkCoreModule : AbpModule
                 /* Remove "includeAllEntities: true" to create
                  * default repositories only for aggregate roots */
             options.AddDefaultRepositories(includeAllEntities: true);
+            options.AddRepository<Product, ProductRepository>();
         });
 
         if (AbpStudioAnalyzeHelper.IsInAnalyzeMode)

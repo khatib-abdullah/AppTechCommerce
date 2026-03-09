@@ -11,8 +11,10 @@ public class AppTechCommercePermissionDefinitionProvider : PermissionDefinitionP
     {
         var myGroup = context.AddGroup(AppTechCommercePermissions.GroupName);
 
-        //Define your own permissions here. Example:
-        //myGroup.AddPermission(AppTechCommercePermissions.MyPermission1, L("Permission:MyPermission1"));
+        var productsPermission = myGroup.AddPermission(AppTechCommercePermissions.Products.Default, L("Permission:Products"));
+        productsPermission.AddChild(AppTechCommercePermissions.Products.Create, L("Permission:Products.Create"));
+        productsPermission.AddChild(AppTechCommercePermissions.Products.Edit, L("Permission:Products.Edit"));
+        productsPermission.AddChild(AppTechCommercePermissions.Products.Delete, L("Permission:Products.Delete"));
     }
 
     private static LocalizableString L(string name)

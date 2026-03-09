@@ -13,6 +13,7 @@ namespace AppTechCommerce;
 [DependsOn(
     typeof(AppTechCommerceDomainModule),
     typeof(AppTechCommerceApplicationContractsModule),
+    typeof(AbpMapperlyModule),
     typeof(AbpPermissionManagementApplicationModule),
     typeof(AbpFeatureManagementApplicationModule),
     typeof(AbpIdentityApplicationModule),
