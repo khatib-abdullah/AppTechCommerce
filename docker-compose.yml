@@ -59,6 +59,56 @@ services:
       loki:
         condition: service_healthy
 
+  migrator:
+    build:
+      context: .
+      dockerfile: src/AppTechCommerce.DbMigrator/Dockerfile
+    environment:
+      ConnectionStrings__Default: "Host=postgres;Port=5432;Database=AppTechCommerce;User ID=postgres;Password=12345678;"
+      OpenIddict__Applications__AppTechCommerce_App__RootUrl: "http://localhost:4200"
+      OpenIddict__Applications__AppTechCommerce_Swagger__RootUrl: "http://localhost:44347"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: src/AppTechCommerce.HttpApi.Host/Dockerfile
+    ports:
+      - "44347:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: "Host=postgres;Port=5432;Database=AppTechCommerce;User ID=postgres;Password=12345678;"
+      App__SelfUrl: "http://localhost:44347"
+      App__AngularUrl: "http://localhost:4200"
+      App__CorsOrigins: "http://localhost:4200,http://localhost:44347,"
+      AuthServer__Authority: "http://localhost:44347"
+      AuthServer__RequireHttpsMetadata: "false"
+      Minio__EndPoint: "minio:9000"
+      Serilog__WriteTo__2__Args__uri: "http://loki:3100"
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      loki:
+        condition: service_healthy
+
+  angular:
+    build:
+      context: ./angular
+      dockerfile: Dockerfile
+    ports:
+      - "4200:80"
+    volumes:
+      - ./docker/angular/dynamic-env.json:/usr/share/nginx/html/dynamic-env.json:ro
+    depends_on:
+      - api
+
 volumes:
   postgres_data:
   minio_data:

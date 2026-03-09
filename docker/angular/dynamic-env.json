@@ -1,0 +1,14 @@
+{
+  "apis": {
+    "default": {
+      "url": "http://localhost:44347"
+    },
+    "AbpAccountPublic": {
+      "url": "http://localhost:44347"
+    }
+  },
+  "oAuthConfig": {
+    "issuer": "http://localhost:44347/",
+    "requireHttps": false
+  }
+}

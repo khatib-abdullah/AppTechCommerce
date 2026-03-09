@@ -33,7 +33,10 @@ using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite.Bundling;
 using Microsoft.AspNetCore.Hosting;
+using Hangfire;
+using Hangfire.PostgreSql;
 using Volo.Abp.AspNetCore.Serilog;
+using Volo.Abp.BackgroundJobs.Hangfire;
 using Volo.Abp.Identity;
 using Volo.Abp.OpenIddict;
 using Volo.Abp.Swashbuckle;
@@ -52,7 +55,8 @@ namespace AppTechCommerce;
     typeof(AppTechCommerceEntityFrameworkCoreModule),
     typeof(AbpAccountWebOpenIddictModule),
     typeof(AbpSwashbuckleModule),
-    typeof(AbpAspNetCoreSerilogModule)
+    typeof(AbpAspNetCoreSerilogModule),
+    typeof(AbpBackgroundJobsHangfireModule)
     )]
 public class AppTechCommerceHttpApiHostModule : AbpModule
 {
@@ -118,6 +122,7 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         ConfigureBundles(hostingEnvironment);
         ConfigureConventionalControllers();
         ConfigureSignalR(context, configuration);
+        ConfigureHangfire(context, configuration);
         ConfigureHealthChecks(context);
         ConfigureSwagger(context, configuration);
         ConfigureVirtualFileSystem(context);
@@ -203,6 +208,15 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         Configure<AbpAspNetCoreMvcOptions>(options =>
         {
             options.ConventionalControllers.Create(typeof(AppTechCommerceApplicationModule).Assembly);
+        });
+    }
+
+    private static void ConfigureHangfire(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        context.Services.AddHangfire(config =>
+        {
+            config.UsePostgreSqlStorage(options =>
+                options.UseNpgsqlConnection(configuration.GetConnectionString("Default")));
         });
     }
 
@@ -304,6 +318,10 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         });
         app.UseAuditing();
         app.UseAbpSerilogEnrichers();
+        app.UseHangfireDashboard("/hangfire", new global::Hangfire.DashboardOptions
+        {
+            Authorization = [new AppTechCommerce.Hangfire.HangfireDashboardAuthorizationFilter()]
+        });
         app.UseConfiguredEndpoints();
     }
 }
