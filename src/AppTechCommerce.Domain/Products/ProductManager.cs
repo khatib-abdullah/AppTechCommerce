@@ -56,7 +56,8 @@ public class ProductManager : AppTechCommerceDomainService
 
     public virtual async Task ChangeSkuAsync(Product product, string newSku)
     {
-        Check.NotNullOrWhiteSpace(newSku, nameof(newSku));
+        var error = ProductValidator.ValidateSku(newSku);
+        if (error is not null) throw error.ToBusinessException();
 
         if (string.Equals(product.Sku, newSku, StringComparison.OrdinalIgnoreCase))
         {

@@ -1,8 +1,12 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using AppTechCommerce.ProductImports;
 using AppTechCommerce.Products;
 using AppTechCommerce.Products.Dtos;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 
 namespace AppTechCommerce.Controllers.Products;
@@ -12,10 +16,12 @@ namespace AppTechCommerce.Controllers.Products;
 public class ProductsController : AppTechCommerceController, IProductAppService
 {
     private readonly IProductAppService _productAppService;
+    private readonly IProductImportAppService _importAppService;
 
-    public ProductsController(IProductAppService productAppService)
+    public ProductsController(IProductAppService productAppService, IProductImportAppService importAppService)
     {
         _productAppService = productAppService;
+        _importAppService = importAppService;
     }
 
     [HttpGet("{id}")]
@@ -37,4 +43,22 @@ public class ProductsController : AppTechCommerceController, IProductAppService
     [HttpDelete("{id}")]
     public virtual Task DeleteAsync(Guid id)
         => _productAppService.DeleteAsync(id);
+
+    [HttpGet("import-jobs/{jobId}")]
+    public virtual Task<ProductImportJobStatusDto> GetImportJobAsync(Guid jobId)
+        => _importAppService.GetImportJobAsync(jobId);
+
+    [HttpPost("import-csv")]
+    [Consumes("multipart/form-data")]
+    public virtual async Task<ProductImportCsvResultDto> ImportCsv(
+        IFormFile file,
+        CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+            throw new UserFriendlyException("Please upload a non-empty CSV file.");
+
+        await using var stream = file.OpenReadStream();
+        var userId = CurrentUser.Id?.ToString();
+        return await _importAppService.ImportCsvAsync(stream, file.FileName, userId, cancellationToken);
+    }
 }

@@ -1,5 +1,4 @@
 using System;
-using Volo.Abp;
 using Volo.Abp.Domain.Entities.Auditing;
 
 namespace AppTechCommerce.Products;
@@ -32,30 +31,36 @@ public class Product : FullAuditedAggregateRoot<Guid>
 
     internal virtual void SetName(string name)
     {
-        Name = Check.NotNullOrWhiteSpace(name, nameof(name), ProductConsts.MaxNameLength);
+        var error = ProductValidator.ValidateName(name);
+        if (error is not null) throw error.ToBusinessException();
+        Name = name;
     }
 
     internal virtual void SetDescription(string? description)
     {
-        if (description is not null)
-        {
-            Check.Length(description, nameof(description), ProductConsts.MaxDescriptionLength);
-        }
+        var error = ProductValidator.ValidateDescription(description);
+        if (error is not null) throw error.ToBusinessException();
         Description = description;
     }
 
     internal virtual void SetPrice(decimal price)
     {
-        Price = Check.Range(price, nameof(price), ProductConsts.MinPrice, decimal.MaxValue);
+        var error = ProductValidator.ValidatePrice(price);
+        if (error is not null) throw error.ToBusinessException();
+        Price = price;
     }
 
     internal virtual void SetStockQuantity(int stockQuantity)
     {
-        StockQuantity = Check.Range(stockQuantity, nameof(stockQuantity), 0, int.MaxValue);
+        var error = ProductValidator.ValidateStockQuantity(stockQuantity);
+        if (error is not null) throw error.ToBusinessException();
+        StockQuantity = stockQuantity;
     }
 
     internal virtual void SetSku(string sku)
     {
-        Sku = Check.NotNullOrWhiteSpace(sku, nameof(sku), ProductConsts.MaxSkuLength);
+        var error = ProductValidator.ValidateSku(sku);
+        if (error is not null) throw error.ToBusinessException();
+        Sku = sku;
     }
 }

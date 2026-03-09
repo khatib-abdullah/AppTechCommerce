@@ -1,3 +1,4 @@
+using AppTechCommerce.ProductImports;
 using AppTechCommerce.Products;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
@@ -27,6 +28,8 @@ public class AppTechCommerceDbContext :
     IIdentityDbContext
 {
     public DbSet<Product> Products { get; set; }
+    public DbSet<ProductImportJob> ProductImportJobs { get; set; }
+    public DbSet<ProductImportError> ProductImportErrors { get; set; }
 
     /* Add DbSet properties for your Aggregate Roots / Entities here. */
 
@@ -93,6 +96,25 @@ public class AppTechCommerceDbContext :
             b.Property(p => p.Price).HasColumnType("numeric(18,2)");
             b.Property(p => p.Sku).IsRequired().HasMaxLength(ProductConsts.MaxSkuLength);
             b.HasIndex(p => p.Sku).IsUnique();
+        });
+
+        builder.Entity<ProductImportJob>(b =>
+        {
+            b.ToTable(AppTechCommerceConsts.DbTablePrefix + "ProductImportJobs", AppTechCommerceConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(j => j.FileName).IsRequired().HasMaxLength(512);
+            b.Property(j => j.BlobName).HasMaxLength(256);
+            b.Property(j => j.UserId).HasMaxLength(128);
+            b.HasIndex(j => j.Status);
+        });
+
+        builder.Entity<ProductImportError>(b =>
+        {
+            b.ToTable(AppTechCommerceConsts.DbTablePrefix + "ProductImportErrors", AppTechCommerceConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(e => e.RawLine).HasMaxLength(2048);
+            b.Property(e => e.ErrorMessage).IsRequired().HasMaxLength(1024);
+            b.HasIndex(e => e.JobId);
         });
     }
 }

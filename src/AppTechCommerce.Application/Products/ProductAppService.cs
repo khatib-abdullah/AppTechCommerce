@@ -1,25 +1,45 @@
 using System;
+using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AppTechCommerce.Permissions;
+using AppTechCommerce.ProductImports;
 using AppTechCommerce.Products.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.BackgroundJobs;
+using Volo.Abp.BlobStoring;
+using Volo.Abp.Domain.Repositories;
 
 namespace AppTechCommerce.Products;
 
 [RemoteService(IsEnabled = false)]
 [Authorize(AppTechCommercePermissions.Products.Default)]
-public class ProductAppService : AppTechCommerceAppService, IProductAppService
+public class ProductAppService : AppTechCommerceAppService, IProductAppService, IProductImportAppService
 {
     private readonly IProductRepository _productRepository;
     private readonly ProductManager _productManager;
+    private readonly IRepository<ProductImportJob, Guid> _importJobRepository;
+    private readonly IRepository<ProductImportError, Guid> _importErrorRepository;
+    private readonly IBackgroundJobManager _backgroundJobManager;
+    private readonly IBlobContainer<CsvImportContainer> _blobContainer;
 
-    public ProductAppService(IProductRepository productRepository, ProductManager productManager)
+    public ProductAppService(
+        IProductRepository productRepository,
+        ProductManager productManager,
+        IRepository<ProductImportJob, Guid> importJobRepository,
+        IRepository<ProductImportError, Guid> importErrorRepository,
+        IBackgroundJobManager backgroundJobManager,
+        IBlobContainer<CsvImportContainer> blobContainer)
     {
         _productRepository = productRepository;
         _productManager = productManager;
+        _importJobRepository = importJobRepository;
+        _importErrorRepository = importErrorRepository;
+        _backgroundJobManager = backgroundJobManager;
+        _blobContainer = blobContainer;
     }
 
     public virtual async Task<ProductDto> GetAsync(Guid id)
@@ -80,5 +100,49 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService
     public virtual async Task DeleteAsync(Guid id)
     {
         await _productRepository.DeleteAsync(id);
+    }
+
+    [Authorize(AppTechCommercePermissions.Products.Default)]
+    public virtual async Task<ProductImportJobStatusDto> GetImportJobAsync(Guid jobId)
+    {
+        var job = await _importJobRepository.GetAsync(jobId);
+        var errors = await _importErrorRepository.GetListAsync(e => e.JobId == jobId);
+
+        return new ProductImportJobStatusDto
+        {
+            JobId        = job.Id,
+            FileName     = job.FileName,
+            Status       = job.Status,
+            TotalLines   = job.TotalLines,
+            SuccessCount = job.SuccessCount,
+            FailureCount = job.FailureCount,
+            CompletedAt  = job.CompletedAt,
+            Errors       = errors.Select(e => new ImportJobErrorDto
+            {
+                LineNumber   = e.LineNumber,
+                RawLine      = e.RawLine,
+                ErrorMessage = e.ErrorMessage
+            }).ToList()
+        };
+    }
+
+    [Authorize(AppTechCommercePermissions.Products.Create)]
+    public virtual async Task<ProductImportCsvResultDto> ImportCsvAsync(
+        Stream csvStream,
+        string fileName,
+        string? userId,
+        CancellationToken cancellationToken = default)
+    {
+        var jobId = GuidGenerator.Create();
+        var blobName = jobId.ToString();
+
+        await _blobContainer.SaveAsync(blobName, csvStream, overrideExisting: true);
+
+        var job = new ProductImportJob(jobId, fileName, blobName, userId);
+        await _importJobRepository.InsertAsync(job, autoSave: true, cancellationToken: cancellationToken);
+
+        await _backgroundJobManager.EnqueueAsync(new ProductImportJobArgs { JobId = job.Id });
+
+        return new ProductImportCsvResultDto { JobId = job.Id };
     }
 }

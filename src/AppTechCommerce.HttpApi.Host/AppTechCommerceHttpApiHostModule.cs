@@ -117,6 +117,7 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         ConfigureUrls(configuration);
         ConfigureBundles(hostingEnvironment);
         ConfigureConventionalControllers();
+        ConfigureSignalR(context, configuration);
         ConfigureHealthChecks(context);
         ConfigureSwagger(context, configuration);
         ConfigureVirtualFileSystem(context);
@@ -203,6 +204,15 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         {
             options.ConventionalControllers.Create(typeof(AppTechCommerceApplicationModule).Assembly);
         });
+    }
+
+    private static void ConfigureSignalR(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        var connectionString = configuration["Azure:SignalR:ConnectionString"];
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            context.Services.AddSignalR().AddAzureSignalR(connectionString);
+        }
     }
 
     private static void ConfigureSwagger(ServiceConfigurationContext context, IConfiguration configuration)

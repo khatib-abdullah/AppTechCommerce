@@ -11,6 +11,13 @@
     "Permission:Products.Edit": "Edit",
     "Permission:Products.Delete": "Delete",
 
-    "AppTechCommerce:Products:00001": "A product with SKU '{Sku}' already exists."
+    "AppTechCommerce:Products:00001": "A product with SKU '{Sku}' already exists.",
+    "AppTechCommerce:Products:00002": "Product name is required.",
+    "AppTechCommerce:Products:00003": "Product name cannot exceed {MaxLength} characters.",
+    "AppTechCommerce:Products:00004": "SKU is required.",
+    "AppTechCommerce:Products:00005": "SKU cannot exceed {MaxLength} characters.",
+    "AppTechCommerce:Products:00006": "Price must be at least {MinPrice}.",
+    "AppTechCommerce:Products:00007": "Stock quantity cannot be negative.",
+    "AppTechCommerce:Products:00008": "Product description cannot exceed {MaxLength} characters."
   }
 }
