@@ -18,6 +18,9 @@
     "AppTechCommerce:Products:00005": "SKU cannot exceed {MaxLength} characters.",
     "AppTechCommerce:Products:00006": "Price must be at least {MinPrice}.",
     "AppTechCommerce:Products:00007": "Stock quantity cannot be negative.",
-    "AppTechCommerce:Products:00008": "Product description cannot exceed {MaxLength} characters."
+    "AppTechCommerce:Products:00008": "Product description cannot exceed {MaxLength} characters.",
+
+    "AppTechCommerce:ProductImport:00001": "Please upload a non-empty CSV file.",
+    "AppTechCommerce:ProductImport:00002": "File size {FileSize} exceeds the maximum allowed size of {MaxSize}."
   }
 }

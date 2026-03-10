@@ -63,14 +63,15 @@ public class ProductsController : AppTechCommerceController, IProductAppService
         CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
-            throw new UserFriendlyException("Please upload a non-empty CSV file.");
+            throw new BusinessException(AppTechCommerceDomainErrorCodes.ProductImportEmptyFile);
 
         var maxSizeStr = await _settingProvider.GetOrNullAsync(AppTechCommerceSettings.ProductImport.MaxFileSizeBytes);
         var maxSize = long.TryParse(maxSizeStr, out var parsed) ? parsed : 1L * 1024 * 1024 * 1024;
 
         if (file.Length > maxSize)
-            throw new UserFriendlyException(
-                $"File size {FormatBytes(file.Length)} exceeds the maximum allowed size of {FormatBytes(maxSize)}.");
+            throw new BusinessException(AppTechCommerceDomainErrorCodes.ProductImportFileTooLarge)
+                .WithData("FileSize", FormatBytes(file.Length))
+                .WithData("MaxSize", FormatBytes(maxSize));
 
         var csvBytes = await file.GetAllBytesAsync();
 

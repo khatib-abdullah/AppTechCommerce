@@ -10,4 +10,7 @@ public static class AppTechCommerceDomainErrorCodes
     public const string ProductPriceTooLow         = "AppTechCommerce:Products:00006";
     public const string ProductStockNegative       = "AppTechCommerce:Products:00007";
     public const string ProductDescriptionTooLong  = "AppTechCommerce:Products:00008";
+
+    public const string ProductImportEmptyFile    = "AppTechCommerce:ProductImport:00001";
+    public const string ProductImportFileTooLarge = "AppTechCommerce:ProductImport:00002";
 }

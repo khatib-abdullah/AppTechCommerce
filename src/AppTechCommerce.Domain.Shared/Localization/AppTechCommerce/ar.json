@@ -46,6 +46,9 @@
     "AppTechCommerce:Products:00005": "لا يمكن أن يتجاوز رمز SKU {MaxLength} حرفاً.",
     "AppTechCommerce:Products:00006": "يجب أن لا يقل السعر عن {MinPrice}.",
     "AppTechCommerce:Products:00007": "لا يمكن أن تكون كمية المخزون سالبة.",
-    "AppTechCommerce:Products:00008": "لا يمكن أن يتجاوز وصف المنتج {MaxLength} حرفاً."
+    "AppTechCommerce:Products:00008": "لا يمكن أن يتجاوز وصف المنتج {MaxLength} حرفاً.",
+
+    "AppTechCommerce:ProductImport:00001": "يرجى تحميل ملف CSV غير فارغ.",
+    "AppTechCommerce:ProductImport:00002": "حجم الملف {FileSize} يتجاوز الحد الأقصى المسموح به {MaxSize}."
   }
 }
