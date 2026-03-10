@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading.Tasks;
 using AppTechCommerce.Products;
 using Shouldly;
+using Volo.Abp.Caching;
 using Volo.Abp.Modularity;
 using Xunit;
 
@@ -14,13 +15,17 @@ public abstract class ProductImportProcessor_Tests<TStartupModule> : AppTechComm
 {
     private readonly ProductImportProcessor _processor;
     private readonly IProductRepository _productRepository;
+    private readonly ProductManager _productManager;
     private readonly IProductImportErrorRepository _errorRepository;
+    private readonly IDistributedCache<ProductSkuCacheItem> _skuCache;
 
     protected ProductImportProcessor_Tests()
     {
-        _processor = GetRequiredService<ProductImportProcessor>();
+        _processor         = GetRequiredService<ProductImportProcessor>();
         _productRepository = GetRequiredService<IProductRepository>();
-        _errorRepository = GetRequiredService<IProductImportErrorRepository>();
+        _productManager    = GetRequiredService<ProductManager>();
+        _errorRepository   = GetRequiredService<IProductImportErrorRepository>();
+        _skuCache          = GetRequiredService<IDistributedCache<ProductSkuCacheItem>>();
     }
 
     private static Stream Csv(string content) =>
@@ -179,5 +184,53 @@ public abstract class ProductImportProcessor_Tests<TStartupModule> : AppTechComm
         var product = await _productRepository.FindAsync(p => p.Sku == "PROC-MON-001");
         product.ShouldNotBeNull();
         product.Description.ShouldBe("A great monitor");
+    }
+
+    // ── Duplicate SKU ─────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task ProcessAsync_Should_Record_Error_For_Duplicate_Sku_Within_File()
+    {
+        // Two rows share the same SKU — first succeeds, second is a duplicate
+        var csv = "Name,SKU,Price,Stock\nProduct A,PROC-DUP-001,10.00,5\nProduct B,PROC-DUP-001,20.00,10";
+        var jobId = Guid.NewGuid();
+
+        var result = await _processor.ProcessAsync(Csv(csv), jobId);
+
+        result.TotalLines.ShouldBe(2);
+        result.SuccessCount.ShouldBe(1);
+        result.FailureCount.ShouldBe(1);
+
+        var errors = await _errorRepository.GetByJobIdAsync(jobId);
+        errors.Count.ShouldBe(1);
+        errors[0].LineNumber.ShouldBe(3); // header = line 1, first row = line 2, duplicate = line 3
+        errors[0].ErrorMessage.ShouldContain("Duplicate SKU in file");
+    }
+
+    [Fact]
+    public async Task ProcessAsync_Should_Record_Error_For_Sku_Already_In_Database()
+    {
+        // Insert a product directly so its SKU is in the DB
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var existing = await _productManager.CreateAsync("Existing Product", 10m, 5, "PROC-DBDUP-001");
+            await _productRepository.InsertAsync(existing);
+        });
+
+        // Remove any cached SKU list so the processor fetches fresh data from the DB
+        await _skuCache.RemoveAsync(ProductSkuCacheItem.CacheKey);
+
+        var csv = "Name,SKU,Price,Stock\nNew Product,PROC-DBDUP-001,15.00,8";
+        var jobId = Guid.NewGuid();
+
+        var result = await _processor.ProcessAsync(Csv(csv), jobId);
+
+        result.TotalLines.ShouldBe(1);
+        result.SuccessCount.ShouldBe(0);
+        result.FailureCount.ShouldBe(1);
+
+        var errors = await _errorRepository.GetByJobIdAsync(jobId);
+        errors.Count.ShouldBe(1);
+        errors[0].ErrorMessage.ShouldContain("already exists");
     }
 }

@@ -78,6 +78,8 @@ public class ProductsController : AppTechCommerceController, IProductAppService
     [HttpPost("import-csv")]
     [Consumes("multipart/form-data")]
     [IgnoreAntiforgeryToken]
+    [DisableRequestSizeLimit]
+    [RequestFormLimits(MultipartBodyLengthLimit = long.MaxValue)]
     public virtual async Task<ProductImportCsvResultDto> ImportCsv(
         IFormFile file,
         CancellationToken cancellationToken)

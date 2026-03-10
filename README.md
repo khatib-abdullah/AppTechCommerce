@@ -183,17 +183,13 @@ This approach is **lock-free** at the application level and resolves the race in
 
 | Area | Change |
 |---|---|
-| **Autocomplete** | Replace `IMemoryCache` with Redis Sorted Sets (`ZRANGEBYLEX`) or a dedicated search engine (Elasticsearch / Typesense) for distributed caching and richer relevance ranking |
-| **CSV Import** | Accept a file URL or pre-signed S3 upload; decouple processing into a message queue worker (RabbitMQ / Azure Service Bus) with reliable at-least-once delivery; return a job ID for polling or push progress via Server-Sent Events |
-| **Inventory** | Move hot-path stock operations to Redis atomic `DECR` with Lua scripts for sub-millisecond, lock-free reservations; use PostgreSQL as the source of truth with periodic sync |
-| **Background Jobs** | Replace Hangfire with a distributed scheduler (e.g. Azure Durable Functions) to guarantee exactly-once execution across API replicas in a multi-node deployment |
-| **Read Scaling** | Add a PostgreSQL read replica for product listing and order history; cache frequently-read product pages with Redis |
-| **CQRS** | Separate read and write models for orders; event-sourced projections can serve queries without touching the write DB |
-| **Auth** | Replace the development OpenIddict self-signed certificate with a proper identity provider (Azure AD B2C, Auth0, Keycloak) |
-| **Rate Limiting** | Apply per-IP and per-user rate limits on order creation to prevent basket-stuffing during flash sales |
-| **Observability** | Add OpenTelemetry distributed tracing (Jaeger / Datadog); export Prometheus metrics for SLO dashboards; ship logs to a centralised sink (Loki / Datadog) |
-| **Database** | Partition the `AppOrders` table by `CreationTime` for efficient historical queries; archive completed orders to cold storage |
-| **Multi-region** | Deploy behind a global load balancer (Cloudflare / Azure Front Door) with region-local read replicas and a primary write region |
+| **Autocomplete** | Redis Sorted Sets or Elasticsearch for distributed, ranked results |
+| **CSV Import** | Accept a pre-signed S3 URL — client uploads directly to object storage, bypassing the API. A storage event triggers a message queue worker (SQS / Service Bus) for reliable at-least-once processing |
+| **Inventory** | Split into an Inventory service. Stock reservation becomes a step in a **Saga**: reserve → payment → confirm. If any step fails, a compensation step restores stock |
+| **Background Jobs** | Upgrade to exactly-once semantics via idempotency keys. Use Temporal or Azure Durable Functions for workflows that must not run twice even if a worker crashes mid-execution |
+| **Read Scaling** | Read replica for product listing and order history; separate read model (CQRS) for order history as the table grows |
+| **Rate Limiting** | Extend to all write endpoints — especially order creation — with per-user limits in addition to per-IP |
+| **Observability** | OpenTelemetry distributed tracing (Jaeger / Datadog), Prometheus metrics, Grafana dashboards for SLO monitoring, centralised log aggregation (Loki / Datadog) |
 
 ---
 
@@ -210,12 +206,9 @@ AppTechCommerce/
 │   ├── AppTechCommerce.HttpApi                # Custom controllers (CSV upload, cancel)
 │   ├── AppTechCommerce.HttpApi.Host           # Startup host, DI wiring
 │   └── AppTechCommerce.DbMigrator            # Database migration runner
-├── test/
-│   ├── AppTechCommerce.Application.Tests
-│   ├── AppTechCommerce.Domain.Tests
-│   └── AppTechCommerce.EntityFrameworkCore.Tests
+├── test/                                      # Unit and integration tests
 ├── angular/                                   # Angular UI
-├── docker/                                    # Nginx config, Grafana provisioning (unused)
+├── docker/                                    # Nginx config, Grafana provisioning
 └── docker-compose.yml
 ```
 

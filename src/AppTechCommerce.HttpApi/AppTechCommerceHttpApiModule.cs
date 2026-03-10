@@ -1,6 +1,7 @@
 ﻿using Localization.Resources.AbpUi;
 using AppTechCommerce.Localization;
 using Volo.Abp.Account;
+using Volo.Abp.AspNetCore.SignalR;
 using Volo.Abp.SettingManagement;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.Identity;
@@ -11,8 +12,9 @@ using Volo.Abp.TenantManagement;
 
 namespace AppTechCommerce;
 
- [DependsOn(
+[DependsOn(
     typeof(AppTechCommerceApplicationContractsModule),
+    typeof(AbpAspNetCoreSignalRModule),
     typeof(AbpPermissionManagementHttpApiModule),
     typeof(AbpSettingManagementHttpApiModule),
     typeof(AbpAccountHttpApiModule),

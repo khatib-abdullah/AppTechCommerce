@@ -114,4 +114,26 @@ public abstract class ProductImportAppService_Tests<TStartupModule> : AppTechCom
 
         result.Status.ShouldBe(ProductImportStatus.Processing);
     }
+
+    [Fact]
+    public async Task GetImportJobErrorsAsync_Should_Paginate_Errors_By_LineNumber()
+    {
+        var job = await CreateJobAsync();
+
+        // Insert 5 errors at distinct, predictable line numbers
+        foreach (var lineNumber in new[] { 10, 20, 30, 40, 50 })
+            await CreateErrorAsync(job.Id, lineNumber);
+
+        // Page 2: skip the first 2 (lines 10, 20) and take 2 → should return lines 30 and 40
+        var page2 = await _appService.GetImportJobErrorsAsync(
+            job.Id,
+            new PagedResultRequestDto { SkipCount = 2, MaxResultCount = 2 });
+
+        page2.Items.Count.ShouldBe(2);
+        page2.Items.ShouldContain(e => e.LineNumber == 30);
+        page2.Items.ShouldContain(e => e.LineNumber == 40);
+        page2.Items.ShouldNotContain(e => e.LineNumber == 10);
+        page2.Items.ShouldNotContain(e => e.LineNumber == 20);
+        page2.Items.ShouldNotContain(e => e.LineNumber == 50);
+    }
 }

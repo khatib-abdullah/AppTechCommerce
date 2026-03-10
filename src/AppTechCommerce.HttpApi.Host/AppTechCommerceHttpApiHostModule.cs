@@ -46,6 +46,9 @@ using Volo.Abp.Swashbuckle;
 using Volo.Abp.Studio.Client.AspNetCore;
 using Volo.Abp.Caching.StackExchangeRedis;
 using Volo.Abp.Security.Claims;
+using Medallion.Threading;
+using Medallion.Threading.Redis;
+using StackExchange.Redis;
 
 namespace AppTechCommerce;
 
@@ -134,6 +137,7 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         ConfigureCors(context, configuration);
         ConfigureGoogleDrive(context);
         ConfigureRateLimiting(context);
+        ConfigureDistributedLocking(context, configuration);
     }
 
     private static void ConfigureRateLimiting(ServiceConfigurationContext context)
@@ -258,11 +262,10 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
 
     private static void ConfigureSignalR(ServiceConfigurationContext context, IConfiguration configuration)
     {
+        var builder = context.Services.AddSignalR();
         var connectionString = configuration["Azure:SignalR:ConnectionString"];
         if (!string.IsNullOrWhiteSpace(connectionString))
-        {
-            context.Services.AddSignalR().AddAzureSignalR(connectionString);
-        }
+            builder.AddAzureSignalR(connectionString);
     }
 
     private static void ConfigureSwagger(ServiceConfigurationContext context, IConfiguration configuration)
@@ -305,6 +308,15 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
     private void ConfigureHealthChecks(ServiceConfigurationContext context)
     {
         context.Services.AddAppTechCommerceHealthChecks();
+    }
+
+    private static void ConfigureDistributedLocking(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        context.Services.AddSingleton<IDistributedLockProvider>(_ =>
+        {
+            var connection = ConnectionMultiplexer.Connect(configuration["Redis:Configuration"]!);
+            return new RedisDistributedSynchronizationProvider(connection.GetDatabase());
+        });
     }
 
     private static void ConfigureGoogleDrive(ServiceConfigurationContext context)
