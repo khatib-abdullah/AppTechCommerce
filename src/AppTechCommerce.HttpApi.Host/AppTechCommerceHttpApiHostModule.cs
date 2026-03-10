@@ -6,7 +6,10 @@ using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -33,12 +36,19 @@ using Volo.Abp.AspNetCore.Mvc.UI.Theme.Shared;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite.Bundling;
 using Microsoft.AspNetCore.Hosting;
+using Hangfire;
+using Hangfire.PostgreSql;
 using Volo.Abp.AspNetCore.Serilog;
+using Volo.Abp.BackgroundJobs.Hangfire;
 using Volo.Abp.Identity;
 using Volo.Abp.OpenIddict;
 using Volo.Abp.Swashbuckle;
 using Volo.Abp.Studio.Client.AspNetCore;
+using Volo.Abp.Caching.StackExchangeRedis;
 using Volo.Abp.Security.Claims;
+using Medallion.Threading;
+using Medallion.Threading.Redis;
+using StackExchange.Redis;
 
 namespace AppTechCommerce;
 
@@ -52,7 +62,9 @@ namespace AppTechCommerce;
     typeof(AppTechCommerceEntityFrameworkCoreModule),
     typeof(AbpAccountWebOpenIddictModule),
     typeof(AbpSwashbuckleModule),
-    typeof(AbpAspNetCoreSerilogModule)
+    typeof(AbpAspNetCoreSerilogModule),
+    typeof(AbpBackgroundJobsHangfireModule),
+    typeof(AbpCachingStackExchangeRedisModule)
     )]
 public class AppTechCommerceHttpApiHostModule : AbpModule
 {
@@ -117,10 +129,37 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         ConfigureUrls(configuration);
         ConfigureBundles(hostingEnvironment);
         ConfigureConventionalControllers();
+        ConfigureSignalR(context, configuration);
+        ConfigureHangfire(context, configuration);
         ConfigureHealthChecks(context);
         ConfigureSwagger(context, configuration);
         ConfigureVirtualFileSystem(context);
         ConfigureCors(context, configuration);
+        ConfigureGoogleDrive(context);
+        ConfigureRateLimiting(context);
+        ConfigureDistributedLocking(context, configuration);
+    }
+
+    private static void ConfigureRateLimiting(ServiceConfigurationContext context)
+    {
+        context.Services.AddRateLimiter(options =>
+        {
+            // Sliding window: 20 requests / 10 seconds per IP.
+            // Partitioned per IP so one abusive client doesn't block others.
+            options.AddPolicy("autocomplete", httpContext =>
+                RateLimitPartition.GetSlidingWindowLimiter(
+                    partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    factory: _ => new SlidingWindowRateLimiterOptions
+                    {
+                        Window               = TimeSpan.FromSeconds(10),
+                        PermitLimit          = 20,
+                        SegmentsPerWindow    = 2,
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit           = 0   // reject immediately, don't queue
+                    }));
+
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        });
     }
 
     private void ConfigureStudio(IHostEnvironment hostingEnvironment)
@@ -189,10 +228,17 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         {
             Configure<AbpVirtualFileSystemOptions>(options =>
             {
-                options.FileSets.ReplaceEmbeddedByPhysical<AppTechCommerceDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, $"..{Path.DirectorySeparatorChar}AppTechCommerce.Domain.Shared"));
-                options.FileSets.ReplaceEmbeddedByPhysical<AppTechCommerceDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, $"..{Path.DirectorySeparatorChar}AppTechCommerce.Domain"));
-                options.FileSets.ReplaceEmbeddedByPhysical<AppTechCommerceApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, $"..{Path.DirectorySeparatorChar}AppTechCommerce.Application.Contracts"));
-                options.FileSets.ReplaceEmbeddedByPhysical<AppTechCommerceApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, $"..{Path.DirectorySeparatorChar}AppTechCommerce.Application"));
+                void ReplaceIfExists<T>(string relativePath) where T : class
+                {
+                    var fullPath = Path.Combine(hostingEnvironment.ContentRootPath, relativePath);
+                    if (Directory.Exists(fullPath))
+                        options.FileSets.ReplaceEmbeddedByPhysical<T>(fullPath);
+                }
+
+                ReplaceIfExists<AppTechCommerceDomainSharedModule>($"..{Path.DirectorySeparatorChar}AppTechCommerce.Domain.Shared");
+                ReplaceIfExists<AppTechCommerceDomainModule>($"..{Path.DirectorySeparatorChar}AppTechCommerce.Domain");
+                ReplaceIfExists<AppTechCommerceApplicationContractsModule>($"..{Path.DirectorySeparatorChar}AppTechCommerce.Application.Contracts");
+                ReplaceIfExists<AppTechCommerceApplicationModule>($"..{Path.DirectorySeparatorChar}AppTechCommerce.Application");
             });
         }
     }
@@ -203,6 +249,23 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         {
             options.ConventionalControllers.Create(typeof(AppTechCommerceApplicationModule).Assembly);
         });
+    }
+
+    private static void ConfigureHangfire(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        context.Services.AddHangfire(config =>
+        {
+            config.UsePostgreSqlStorage(options =>
+                options.UseNpgsqlConnection(configuration.GetConnectionString("Default")));
+        });
+    }
+
+    private static void ConfigureSignalR(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        var builder = context.Services.AddSignalR();
+        var connectionString = configuration["Azure:SignalR:ConnectionString"];
+        if (!string.IsNullOrWhiteSpace(connectionString))
+            builder.AddAzureSignalR(connectionString);
     }
 
     private static void ConfigureSwagger(ServiceConfigurationContext context, IConfiguration configuration)
@@ -247,6 +310,25 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         context.Services.AddAppTechCommerceHealthChecks();
     }
 
+    private static void ConfigureDistributedLocking(ServiceConfigurationContext context, IConfiguration configuration)
+    {
+        context.Services.AddSingleton<IDistributedLockProvider>(_ =>
+        {
+            var connection = ConnectionMultiplexer.Connect(configuration["Redis:Configuration"]!);
+            return new RedisDistributedSynchronizationProvider(connection.GetDatabase());
+        });
+    }
+
+    private static void ConfigureGoogleDrive(ServiceConfigurationContext context)
+    {
+        context.Services.AddHttpClient(AppTechCommerce.ProductImports.GoogleDriveHttpClientName.Name, client =>
+        {
+            client.DefaultRequestHeaders.Add("User-Agent",
+                "Mozilla/5.0 (compatible; AppTechCommerce-Importer/1.0)");
+            client.Timeout = TimeSpan.FromMinutes(10);
+        });
+    }
+
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
     {
@@ -272,6 +354,7 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         app.UseAbpStudioLink();
         app.UseAbpSecurityHeaders();
         app.UseCors();
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAbpOpenIddictValidation();
 
@@ -294,6 +377,10 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         });
         app.UseAuditing();
         app.UseAbpSerilogEnrichers();
+        app.UseHangfireDashboard("/hangfire", new global::Hangfire.DashboardOptions
+        {
+            Authorization = [new AppTechCommerce.Hangfire.HangfireDashboardAuthorizationFilter()]
+        });
         app.UseConfiguredEndpoints();
     }
 }

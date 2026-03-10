@@ -1,0 +1,31 @@
+Name,SKU,Price,Stock,Description
+Wireless Bluetooth Headphones,SKU-ELEC-001,79.99,150,Over-ear noise-cancelling headphones with 30h battery life
+USB-C Charging Hub 7-Port,SKU-ELEC-002,34.99,300,Aluminium hub with 4x USB-A and 3x USB-C ports
+Mechanical Keyboard TKL,SKU-ELEC-003,129.00,75,Tenkeyless mechanical keyboard with Cherry MX Red switches
+4K Webcam 60fps,SKU-ELEC-004,89.95,200,Wide-angle 4K webcam with built-in noise-cancelling mic
+Laptop Stand Adjustable,SKU-ELEC-005,49.99,400,Ergonomic aluminium laptop stand with 6 height levels
+Desk Organiser Bamboo,SKU-HOME-001,24.99,500,Eco-friendly bamboo desk organiser with 8 compartments
+Ergonomic Office Chair,SKU-HOME-002,399.00,30,Lumbar-support mesh chair with armrest and height adjust
+LED Desk Lamp 10W,SKU-HOME-003,39.99,250,Touch-dimming LED lamp with 5 colour temperatures
+Noise Machine Sleep Aid,SKU-HOME-004,29.95,180,White noise machine with 20 sound profiles and timer
+Portable Air Purifier,SKU-HOME-005,119.00,60,HEPA filter air purifier suitable for rooms up to 30m²
+Running Shoes Pro X,SKU-SPORT-001,110.00,90,Lightweight road-running shoes with responsive foam sole
+Yoga Mat Non-Slip 6mm,SKU-SPORT-002,27.50,320,Extra-thick TPE yoga mat with alignment lines
+Resistance Band Set,SKU-SPORT-003,19.99,600,Set of 5 latex resistance bands from 10 to 50 lbs
+Water Bottle Insulated 1L,SKU-SPORT-004,22.00,450,Double-wall stainless steel bottle keeps cold 24h
+Protein Shaker 700ml,SKU-SPORT-005,12.99,800,BPA-free shaker with wire whisk ball and storage compartment
+Python Crash Course 3rd Ed,SKU-BOOK-001,39.99,120,Beginner-friendly Python programming textbook
+Clean Code Handbook,SKU-BOOK-002,44.95,85,Robert C. Martin's guide to writing maintainable code
+Domain-Driven Design,SKU-BOOK-003,54.00,40,Eric Evans' blue book on DDD patterns and practices
+The Pragmatic Programmer,SKU-BOOK-004,49.50,95,Timeless software craftsmanship advice from Hunt & Thomas
+Designing Data-Intensive Apps,SKU-BOOK-005,59.99,70,Martin Kleppmann's deep-dive into modern data systems
+Stainless Steel Pan 28cm,SKU-KITCH-001,0.01,1,Minimum price boundary test — valid product
+Garden Hose Reel 30m,SKU-GARD-001,64.99,55,Wall-mounted retractable hose reel with spray nozzle
+Solar Garden Lights 8-Pack,SKU-GARD-002,32.50,200,Waterproof stainless solar pathway lights
+Coffee Grinder Burr Electric,SKU-KITCH-002,89.00,110,Conical burr grinder with 18 grind settings
+Bamboo Cutting Board Set,SKU-KITCH-003,26.99,275,3-piece reversible bamboo cutting board set
+,SKU-ERR-001,19.99,10,Missing product name — should fail validation
+ValidProductNoDescription,SKU-ELEC-006,14.99,50
+INVALID_PRICE_ROW,SKU-ERR-002,not-a-number,10,Price is not numeric — should fail
+NEGATIVE_STOCK_ROW,SKU-ERR-003,9.99,-5,Stock is negative — should fail validation
+SHORT_ROW,only-two-fields

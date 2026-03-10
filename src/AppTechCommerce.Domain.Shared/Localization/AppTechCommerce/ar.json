@@ -37,6 +37,18 @@
     "Unspecified": "نظام",
     "SeeAllUsers": "رؤية كافة المستخدمين",
     "TakePhoto": "تصوير",
-    "ChoosePhoto": "اختر صورة"
+    "ChoosePhoto": "اختر صورة",
+
+    "AppTechCommerce:Products:00001": "يوجد منتج بالفعل برمز SKU '{Sku}'.",
+    "AppTechCommerce:Products:00002": "اسم المنتج مطلوب.",
+    "AppTechCommerce:Products:00003": "لا يمكن أن يتجاوز اسم المنتج {MaxLength} حرفاً.",
+    "AppTechCommerce:Products:00004": "رمز SKU مطلوب.",
+    "AppTechCommerce:Products:00005": "لا يمكن أن يتجاوز رمز SKU {MaxLength} حرفاً.",
+    "AppTechCommerce:Products:00006": "يجب أن لا يقل السعر عن {MinPrice}.",
+    "AppTechCommerce:Products:00007": "لا يمكن أن تكون كمية المخزون سالبة.",
+    "AppTechCommerce:Products:00008": "لا يمكن أن يتجاوز وصف المنتج {MaxLength} حرفاً.",
+
+    "AppTechCommerce:ProductImport:00001": "يرجى تحميل ملف CSV غير فارغ.",
+    "AppTechCommerce:ProductImport:00002": "حجم الملف {FileSize} يتجاوز الحد الأقصى المسموح به {MaxSize}."
   }
 }

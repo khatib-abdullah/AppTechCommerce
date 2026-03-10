@@ -1,4 +1,6 @@
 using System;
+using AppTechCommerce.Products;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.Uow;
 using Volo.Abp.AuditLogging.EntityFrameworkCore;
@@ -11,7 +13,10 @@ using Volo.Abp.OpenIddict.EntityFrameworkCore;
 using Volo.Abp.Modularity;
 using Volo.Abp.PermissionManagement.EntityFrameworkCore;
 using Volo.Abp.SettingManagement.EntityFrameworkCore;
+using Volo.Abp.BlobStoring;
+using Volo.Abp.BlobStoring.Database;
 using Volo.Abp.BlobStoring.Database.EntityFrameworkCore;
+using Volo.Abp.BlobStoring.Minio;
 using Volo.Abp.TenantManagement.EntityFrameworkCore;
 using Volo.Abp.Studio;
 
@@ -28,7 +33,8 @@ namespace AppTechCommerce.EntityFrameworkCore;
     typeof(AbpIdentityEntityFrameworkCoreModule),
     typeof(AbpOpenIddictEntityFrameworkCoreModule),
     typeof(AbpTenantManagementEntityFrameworkCoreModule),
-    typeof(BlobStoringDatabaseEntityFrameworkCoreModule)
+    typeof(BlobStoringDatabaseEntityFrameworkCoreModule),
+    typeof(AbpBlobStoringMinioModule)
     )]
 public class AppTechCommerceEntityFrameworkCoreModule : AbpModule
 {
@@ -42,11 +48,37 @@ public class AppTechCommerceEntityFrameworkCoreModule : AbpModule
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
+        var configuration = context.Services.GetConfiguration();
+
+        Configure<AbpBlobStoringOptions>(options =>
+        {
+            options.Containers.ConfigureDefault(container =>
+            {
+                var endpoint = configuration["Minio:EndPoint"];
+                if (!string.IsNullOrWhiteSpace(endpoint))
+                {
+                    container.UseMinio(minio =>
+                    {
+                        minio.EndPoint = endpoint;
+                        minio.AccessKey = configuration["Minio:AccessKey"]!;
+                        minio.SecretKey = configuration["Minio:SecretKey"]!;
+                        minio.WithSSL = configuration.GetValue<bool>("Minio:WithSSL");
+                        minio.CreateBucketIfNotExists = true;
+                    });
+                }
+                else
+                {
+                    container.UseDatabase();
+                }
+            });
+        });
+
         context.Services.AddAbpDbContext<AppTechCommerceDbContext>(options =>
         {
                 /* Remove "includeAllEntities: true" to create
                  * default repositories only for aggregate roots */
             options.AddDefaultRepositories(includeAllEntities: true);
+            options.AddRepository<Product, ProductRepository>();
         });
 
         if (AbpStudioAnalyzeHelper.IsInAnalyzeMode)
