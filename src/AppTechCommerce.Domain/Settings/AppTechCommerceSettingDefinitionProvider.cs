@@ -12,6 +12,11 @@ public class AppTechCommerceSettingDefinitionProvider : SettingDefinitionProvide
             isVisibleToClients: false));
 
         context.Add(new SettingDefinition(
+            AppTechCommerceSettings.Autocomplete.MinTermLength,
+            defaultValue: "3",
+            isVisibleToClients: false));
+
+        context.Add(new SettingDefinition(
             AppTechCommerceSettings.OrderExpiry.CheckIntervalMinutes,
             defaultValue: "5",
             isVisibleToClients: false));

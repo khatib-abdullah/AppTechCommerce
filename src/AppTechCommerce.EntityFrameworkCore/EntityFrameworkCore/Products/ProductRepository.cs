@@ -41,6 +41,26 @@ public class ProductRepository
         return new HashSet<string>(skus, StringComparer.OrdinalIgnoreCase);
     }
 
+    public async Task<List<Product>> SearchByNameAsync(
+        string term,
+        int maxResults = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var dbContext = await GetDbContextAsync();
+        var dbSet = await GetDbSetAsync();
+
+        // On PostgreSQL: ILIKE with GIN pg_trgm index — index-accelerated, case-insensitive.
+        // On other providers (e.g. SQLite in tests): case-insensitive Contains fallback.
+        IQueryable<Product> query = dbContext.Database.IsNpgsql()
+            ? dbSet.Where(p => EF.Functions.ILike(p.Name, $"%{term}%"))
+            : dbSet.Where(p => p.Name.ToLower().Contains(term.ToLower()));
+
+        return await query
+            .OrderBy(p => p.Name)
+            .Take(maxResults)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> TryDecrementStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default)
     {
         var dbSet = await GetDbSetAsync();

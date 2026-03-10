@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using AppTechCommerce.ProductImports;
@@ -7,6 +8,7 @@ using AppTechCommerce.Products.Dtos;
 using AppTechCommerce.Settings;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Settings;
@@ -50,6 +52,11 @@ public class ProductsController : AppTechCommerceController, IProductAppService
     [HttpDelete("{id}")]
     public virtual Task DeleteAsync(Guid id)
         => _productAppService.DeleteAsync(id);
+
+    [HttpGet("autocomplete")]
+    [EnableRateLimiting("autocomplete")]
+    public virtual Task<List<ProductAutocompleteItemDto>> AutocompleteAsync([FromQuery] string term)
+        => _productAppService.AutocompleteAsync(term);
 
     [HttpGet("import-jobs/{jobId}")]
     public virtual Task<ProductImportJobStatusDto> GetImportJobAsync(Guid jobId)

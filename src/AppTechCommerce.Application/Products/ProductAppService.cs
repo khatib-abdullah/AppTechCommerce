@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -16,7 +17,10 @@ using Volo.Abp.Caching;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Settings;
+using Volo.Abp.DistributedLocking;
 using Volo.Abp.Uow;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace AppTechCommerce.Products;
 
@@ -33,6 +37,9 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
     private readonly IBlobContainer<CsvImportContainer> _blobContainer;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
     private readonly IDistributedCache<ProductSkuCacheItem> _skuCache;
+    private readonly IDistributedCache<ProductAutocompleteCacheItem> _autocompleteCache;
+    private readonly IMemoryCache _memoryCache;
+    private readonly IAbpDistributedLock _distributedLock;
     private readonly GoogleDriveDownloader _googleDriveDownloader;
     private readonly ISettingProvider _settingProvider;
 
@@ -45,6 +52,9 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
         IBlobContainer<CsvImportContainer> blobContainer,
         IUnitOfWorkManager unitOfWorkManager,
         IDistributedCache<ProductSkuCacheItem> skuCache,
+        IDistributedCache<ProductAutocompleteCacheItem> autocompleteCache,
+        IMemoryCache memoryCache,
+        IAbpDistributedLock distributedLock,
         GoogleDriveDownloader googleDriveDownloader,
         ISettingProvider settingProvider)
     {
@@ -56,6 +66,9 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
         _blobContainer = blobContainer;
         _unitOfWorkManager = unitOfWorkManager;
         _skuCache = skuCache;
+        _autocompleteCache = autocompleteCache;
+        _memoryCache = memoryCache;
+        _distributedLock = distributedLock;
         _googleDriveDownloader = googleDriveDownloader;
         _settingProvider = settingProvider;
     }
@@ -114,6 +127,68 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
         await _productRepository.UpdateAsync(product);
         await _skuCache.RemoveAsync(ProductSkuCacheItem.CacheKey);
         return ObjectMapper.Map<Product, ProductDto>(product);
+    }
+
+    public virtual async Task<List<ProductAutocompleteItemDto>> AutocompleteAsync(string term)
+    {
+        var minLengthStr = await _settingProvider.GetOrNullAsync(AppTechCommerceSettings.Autocomplete.MinTermLength);
+        var minLength = int.TryParse(minLengthStr, out var parsed) ? parsed : 3;
+
+        if (term.Length < minLength)
+            throw new UserFriendlyException($"Search term must be at least {minLength} characters.");
+
+        var cacheKey = $"autocomplete:{term.ToLowerInvariant()}";
+
+        // L1: in-process memory cache (5s TTL).
+        // Each API instance absorbs its own hot-key traffic without touching Redis.
+        if (_memoryCache.TryGetValue(cacheKey, out List<ProductAutocompleteItemDto>? l1))
+            return l1!;
+
+        // L2: distributed cache / Redis (30s TTL).
+        var l2 = await _autocompleteCache.GetAsync(cacheKey);
+        if (l2 != null)
+        {
+            _memoryCache.Set(cacheKey, l2.Items, TimeSpan.FromSeconds(5));
+            return l2.Items;
+        }
+
+        // Distributed lock: at most one request per term rebuilds the cache.
+        // Default implementation is LocalAbpDistributedLock (in-process SemaphoreSlim).
+        // For true cross-instance locking, register an IDistributedLockProvider backed by
+        // DistributedLock.Redis (Medallion.Threading) — no code change required here.
+        // Timeout of 2s: if the lock holder doesn't finish in time, the waiter falls through to L2
+        // re-check and, if still empty, does its own DB query as a safety net.
+        await using var handle = await _distributedLock.TryAcquireAsync(
+            $"lock:{cacheKey}", timeout: TimeSpan.FromSeconds(2));
+
+        // Double-check L2 regardless of whether we acquired or timed out.
+        // If acquired: another waiter may have populated it before us.
+        // If timed out: the lock holder likely already populated it.
+        var l2Recheck = await _autocompleteCache.GetAsync(cacheKey);
+        if (l2Recheck != null)
+        {
+            _memoryCache.Set(cacheKey, l2Recheck.Items, TimeSpan.FromSeconds(5));
+            return l2Recheck.Items;
+        }
+
+        var products = await _productRepository.SearchByNameAsync(term);
+        var items = products
+            .Select(p => new ProductAutocompleteItemDto
+            {
+                Id    = p.Id,
+                Name  = p.Name,
+                Sku   = p.Sku,
+                Price = p.Price
+            })
+            .ToList();
+
+        await _autocompleteCache.SetAsync(
+            cacheKey,
+            new ProductAutocompleteCacheItem { Items = items },
+            new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30) });
+
+        _memoryCache.Set(cacheKey, items, TimeSpan.FromSeconds(5));
+        return items;
     }
 
     [Authorize(AppTechCommercePermissions.Products.Delete)]

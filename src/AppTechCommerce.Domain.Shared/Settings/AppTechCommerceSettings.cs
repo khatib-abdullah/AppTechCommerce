@@ -10,6 +10,12 @@ public static class AppTechCommerceSettings
         public const string MaxFileSizeBytes = Prefix + ".ProductImport.MaxFileSizeBytes";
     }
 
+    public static class Autocomplete
+    {
+        /// <summary>Minimum characters required to trigger autocomplete search. Key: AppTechCommerce.Autocomplete.MinTermLength</summary>
+        public const string MinTermLength = Prefix + ".Autocomplete.MinTermLength";
+    }
+
     public static class OrderExpiry
     {
         /// <summary>How often to sweep for expired pending orders (minutes). Key: AppTechCommerce.OrderExpiry.CheckIntervalMinutes</summary>

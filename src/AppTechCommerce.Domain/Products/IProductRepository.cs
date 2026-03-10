@@ -13,6 +13,12 @@ public interface IProductRepository : IRepository<Product, Guid>
     Task<HashSet<string>> GetAllSkusAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Full-text trigram search on product names.
+    /// Backed by a GIN pg_trgm index — not a sequential LIKE scan.
+    /// </summary>
+    Task<List<Product>> SearchByNameAsync(string term, int maxResults = 10, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Atomically decrements stock: UPDATE WHERE StockQuantity >= quantity.
     /// Returns false (no change) if stock is insufficient.
     /// </summary>

@@ -1,10 +1,12 @@
 using System;
 using System.Threading.Tasks;
 using AppTechCommerce.Products.Dtos;
+using AppTechCommerce.Settings;
 using Shouldly;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Modularity;
+using Volo.Abp.SettingManagement;
 using Xunit;
 
 namespace AppTechCommerce.Products;
@@ -13,10 +15,12 @@ public abstract class ProductAppService_Tests<TStartupModule> : AppTechCommerceA
     where TStartupModule : IAbpModule
 {
     private readonly IProductAppService _productAppService;
+    private readonly ISettingManager _settingManager;
 
     protected ProductAppService_Tests()
     {
         _productAppService = GetRequiredService<IProductAppService>();
+        _settingManager = GetRequiredService<ISettingManager>();
     }
 
     [Fact]
@@ -128,5 +132,102 @@ public abstract class ProductAppService_Tests<TStartupModule> : AppTechCommerceA
         await Should.ThrowAsync<EntityNotFoundException>(
             () => _productAppService.GetAsync(created.Id)
         );
+    }
+
+    // --- Autocomplete ---
+
+    [Fact]
+    public async Task AutocompleteAsync_Should_Throw_When_Term_Below_Min_Length()
+    {
+        // default MinTermLength = 3
+        await Should.ThrowAsync<UserFriendlyException>(
+            () => _productAppService.AutocompleteAsync("ab")
+        );
+    }
+
+    [Fact]
+    public async Task AutocompleteAsync_Should_Return_Matching_Products()
+    {
+        await _productAppService.CreateAsync(new CreateProductDto
+        {
+            Name = "Nike Air Max", Price = 120m, StockQuantity = 10, Sku = "AC-NIKE-001"
+        });
+        await _productAppService.CreateAsync(new CreateProductDto
+        {
+            Name = "Adidas Ultraboost", Price = 150m, StockQuantity = 5, Sku = "AC-ADID-001"
+        });
+
+        var results = await _productAppService.AutocompleteAsync("nik");
+
+        results.ShouldNotBeEmpty();
+        results.ShouldContain(p => p.Name == "Nike Air Max");
+        results.ShouldNotContain(p => p.Name == "Adidas Ultraboost");
+    }
+
+    [Fact]
+    public async Task AutocompleteAsync_Should_Be_Case_Insensitive()
+    {
+        await _productAppService.CreateAsync(new CreateProductDto
+        {
+            Name = "Samsung Galaxy", Price = 999m, StockQuantity = 3, Sku = "AC-SAM-001"
+        });
+
+        var results = await _productAppService.AutocompleteAsync("SAMS");
+
+        results.ShouldContain(p => p.Name == "Samsung Galaxy");
+    }
+
+    [Fact]
+    public async Task AutocompleteAsync_Should_Match_Infix()
+    {
+        await _productAppService.CreateAsync(new CreateProductDto
+        {
+            Name = "Apple MacBook Pro", Price = 2499m, StockQuantity = 2, Sku = "AC-MAC-001"
+        });
+
+        // infix — "Book" is in the middle of "MacBook"
+        var results = await _productAppService.AutocompleteAsync("Book");
+
+        results.ShouldContain(p => p.Name == "Apple MacBook Pro");
+    }
+
+    [Fact]
+    public async Task AutocompleteAsync_Should_Return_Empty_When_No_Match()
+    {
+        var results = await _productAppService.AutocompleteAsync("xyznotfound");
+
+        results.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AutocompleteAsync_Should_Respect_MinTermLength_Setting()
+    {
+        await _settingManager.SetGlobalAsync(AppTechCommerceSettings.Autocomplete.MinTermLength, "5");
+
+        // 4 chars — now below the new minimum of 5
+        var ex = await Should.ThrowAsync<UserFriendlyException>(
+            () => _productAppService.AutocompleteAsync("abcd")
+        );
+
+        ex.Message.ShouldContain("5");
+    }
+
+    [Fact]
+    public async Task AutocompleteAsync_Should_Return_At_Most_10_Results()
+    {
+        for (var i = 1; i <= 15; i++)
+        {
+            await _productAppService.CreateAsync(new CreateProductDto
+            {
+                Name = $"Laptop Model {i:D2}",
+                Price = 500m + i,
+                StockQuantity = 1,
+                Sku = $"AC-LAP-{i:D3}"
+            });
+        }
+
+        var results = await _productAppService.AutocompleteAsync("Laptop");
+
+        results.Count.ShouldBeLessThanOrEqualTo(10);
     }
 }
