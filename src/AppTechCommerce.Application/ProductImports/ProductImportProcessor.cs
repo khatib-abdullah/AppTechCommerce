@@ -5,24 +5,42 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using AppTechCommerce.Localization;
 using AppTechCommerce.Products;
+using Microsoft.Extensions.Localization;
+using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Guids;
 using Volo.Abp.Uow;
 
 namespace AppTechCommerce.ProductImports;
 
-public class ProductImportProcessor : AppTechCommerceAppService
+public class ProductImportProcessor : ITransientDependency
 {
     private const int BatchSize = 500;
 
-    private IProductRepository ProductRepository =>
-        LazyServiceProvider.LazyGetRequiredService<IProductRepository>();
+    private readonly IProductRepository _productRepository;
+    private readonly ProductManager _productManager;
+    private readonly IRepository<ProductImportError, Guid> _errorRepository;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
+    private readonly IGuidGenerator _guidGenerator;
+    private readonly IStringLocalizer<AppTechCommerceResource> _localizer;
 
-    private ProductManager ProductManager =>
-        LazyServiceProvider.LazyGetRequiredService<ProductManager>();
-
-    private IRepository<ProductImportError, Guid> ErrorRepository =>
-        LazyServiceProvider.LazyGetRequiredService<IRepository<ProductImportError, Guid>>();
+    public ProductImportProcessor(
+        IProductRepository productRepository,
+        ProductManager productManager,
+        IRepository<ProductImportError, Guid> errorRepository,
+        IUnitOfWorkManager unitOfWorkManager,
+        IGuidGenerator guidGenerator,
+        IStringLocalizer<AppTechCommerceResource> localizer)
+    {
+        _productRepository = productRepository;
+        _productManager = productManager;
+        _errorRepository = errorRepository;
+        _unitOfWorkManager = unitOfWorkManager;
+        _guidGenerator = guidGenerator;
+        _localizer = localizer;
+    }
 
     public async Task<ImportResult> ProcessAsync(
         Stream csvStream, Guid jobId, CancellationToken cancellationToken = default)
@@ -95,13 +113,13 @@ public class ProductImportProcessor : AppTechCommerceAppService
 
         try
         {
-            using var uow = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+            using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
 
             foreach (var row in chunk)
             {
                 try
                 {
-                    var product = await ProductManager.CreateAsync(
+                    var product = await _productManager.CreateAsync(
                         row.Name, row.Price, row.Stock, row.Sku, row.Description);
                     products.Add((row, product));
                 }
@@ -112,7 +130,7 @@ public class ProductImportProcessor : AppTechCommerceAppService
             }
 
             if (products.Count > 0)
-                await ProductRepository.InsertManyAsync(products.Select(p => p.Product));
+                await _productRepository.InsertManyAsync(products.Select(p => p.Product));
 
             await uow.CompleteAsync();
             successes = products.Count;
@@ -127,10 +145,10 @@ public class ProductImportProcessor : AppTechCommerceAppService
             {
                 try
                 {
-                    using var uow = UnitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
-                    var product = await ProductManager.CreateAsync(
+                    using var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true);
+                    var product = await _productManager.CreateAsync(
                         row.Name, row.Price, row.Stock, row.Sku, row.Description);
-                    await ProductRepository.InsertAsync(product);
+                    await _productRepository.InsertAsync(product);
                     await uow.CompleteAsync();
                     successes++;
                 }
@@ -156,14 +174,14 @@ public class ProductImportProcessor : AppTechCommerceAppService
 
     private async Task RecordErrorAsync(Guid jobId, int line, string raw, string msg)
     {
-        await ErrorRepository.InsertAsync(
-            new ProductImportError(GuidGenerator.Create(), jobId, line, raw, msg),
+        await _errorRepository.InsertAsync(
+            new ProductImportError(_guidGenerator.Create(), jobId, line, raw, msg),
             autoSave: true);
     }
 
     private string LocalizeError(ProductValidationError error)
     {
-        var template = L[error.Code].Value;
+        var template = _localizer[error.Code].Value;
         if (error.Data is null) return template;
 
         foreach (var (key, value) in error.Data)

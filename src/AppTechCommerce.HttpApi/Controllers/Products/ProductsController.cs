@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using AppTechCommerce.ProductImports;
@@ -50,6 +51,7 @@ public class ProductsController : AppTechCommerceController, IProductAppService
 
     [HttpPost("import-csv")]
     [Consumes("multipart/form-data")]
+    [IgnoreAntiforgeryToken]
     public virtual async Task<ProductImportCsvResultDto> ImportCsv(
         IFormFile file,
         CancellationToken cancellationToken)
@@ -57,8 +59,10 @@ public class ProductsController : AppTechCommerceController, IProductAppService
         if (file is null || file.Length == 0)
             throw new UserFriendlyException("Please upload a non-empty CSV file.");
 
-        await using var stream = file.OpenReadStream();
+        using var stream = new MemoryStream();
+        await file.CopyToAsync(stream, cancellationToken);
+
         var userId = CurrentUser.Id?.ToString();
-        return await _importAppService.ImportCsvAsync(stream, file.FileName, userId, cancellationToken);
+        return await _importAppService.ImportCsvAsync(stream.ToArray(), file.FileName, userId, cancellationToken);
     }
 }

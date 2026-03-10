@@ -195,10 +195,17 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         {
             Configure<AbpVirtualFileSystemOptions>(options =>
             {
-                options.FileSets.ReplaceEmbeddedByPhysical<AppTechCommerceDomainSharedModule>(Path.Combine(hostingEnvironment.ContentRootPath, $"..{Path.DirectorySeparatorChar}AppTechCommerce.Domain.Shared"));
-                options.FileSets.ReplaceEmbeddedByPhysical<AppTechCommerceDomainModule>(Path.Combine(hostingEnvironment.ContentRootPath, $"..{Path.DirectorySeparatorChar}AppTechCommerce.Domain"));
-                options.FileSets.ReplaceEmbeddedByPhysical<AppTechCommerceApplicationContractsModule>(Path.Combine(hostingEnvironment.ContentRootPath, $"..{Path.DirectorySeparatorChar}AppTechCommerce.Application.Contracts"));
-                options.FileSets.ReplaceEmbeddedByPhysical<AppTechCommerceApplicationModule>(Path.Combine(hostingEnvironment.ContentRootPath, $"..{Path.DirectorySeparatorChar}AppTechCommerce.Application"));
+                void ReplaceIfExists<T>(string relativePath) where T : class
+                {
+                    var fullPath = Path.Combine(hostingEnvironment.ContentRootPath, relativePath);
+                    if (Directory.Exists(fullPath))
+                        options.FileSets.ReplaceEmbeddedByPhysical<T>(fullPath);
+                }
+
+                ReplaceIfExists<AppTechCommerceDomainSharedModule>($"..{Path.DirectorySeparatorChar}AppTechCommerce.Domain.Shared");
+                ReplaceIfExists<AppTechCommerceDomainModule>($"..{Path.DirectorySeparatorChar}AppTechCommerce.Domain");
+                ReplaceIfExists<AppTechCommerceApplicationContractsModule>($"..{Path.DirectorySeparatorChar}AppTechCommerce.Application.Contracts");
+                ReplaceIfExists<AppTechCommerceApplicationModule>($"..{Path.DirectorySeparatorChar}AppTechCommerce.Application");
             });
         }
     }

@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,13 +8,16 @@ using AppTechCommerce.Products.Dtos;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using System.IO;
 using Volo.Abp.BackgroundJobs;
 using Volo.Abp.BlobStoring;
+using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 
 namespace AppTechCommerce.Products;
 
 [RemoteService(IsEnabled = false)]
+[ExposeServices(typeof(IProductAppService), typeof(IProductImportAppService))]
 [Authorize(AppTechCommercePermissions.Products.Default)]
 public class ProductAppService : AppTechCommerceAppService, IProductAppService, IProductImportAppService
 {
@@ -128,7 +130,7 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
 
     [Authorize(AppTechCommercePermissions.Products.Create)]
     public virtual async Task<ProductImportCsvResultDto> ImportCsvAsync(
-        Stream csvStream,
+        byte[] csvBytes,
         string fileName,
         string? userId,
         CancellationToken cancellationToken = default)
@@ -136,7 +138,8 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
         var jobId = GuidGenerator.Create();
         var blobName = jobId.ToString();
 
-        await _blobContainer.SaveAsync(blobName, csvStream, overrideExisting: true);
+        using var blobStream = new MemoryStream(csvBytes);
+        await _blobContainer.SaveAsync(blobName, blobStream, overrideExisting: true);
 
         var job = new ProductImportJob(jobId, fileName, blobName, userId);
         await _importJobRepository.InsertAsync(job, autoSave: true, cancellationToken: cancellationToken);
