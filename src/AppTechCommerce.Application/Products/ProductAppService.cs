@@ -13,6 +13,7 @@ using Volo.Abp.BackgroundJobs;
 using Volo.Abp.BlobStoring;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Uow;
 
 namespace AppTechCommerce.Products;
 
@@ -24,17 +25,19 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
     private readonly IProductRepository _productRepository;
     private readonly ProductManager _productManager;
     private readonly IRepository<ProductImportJob, Guid> _importJobRepository;
-    private readonly IRepository<ProductImportError, Guid> _importErrorRepository;
+    private readonly IProductImportErrorRepository _importErrorRepository;
     private readonly IBackgroundJobManager _backgroundJobManager;
     private readonly IBlobContainer<CsvImportContainer> _blobContainer;
+    private readonly IUnitOfWorkManager _unitOfWorkManager;
 
     public ProductAppService(
         IProductRepository productRepository,
         ProductManager productManager,
         IRepository<ProductImportJob, Guid> importJobRepository,
-        IRepository<ProductImportError, Guid> importErrorRepository,
+        IProductImportErrorRepository importErrorRepository,
         IBackgroundJobManager backgroundJobManager,
-        IBlobContainer<CsvImportContainer> blobContainer)
+        IBlobContainer<CsvImportContainer> blobContainer,
+        IUnitOfWorkManager unitOfWorkManager)
     {
         _productRepository = productRepository;
         _productManager = productManager;
@@ -42,6 +45,7 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
         _importErrorRepository = importErrorRepository;
         _backgroundJobManager = backgroundJobManager;
         _blobContainer = blobContainer;
+        _unitOfWorkManager = unitOfWorkManager;
     }
 
     public virtual async Task<ProductDto> GetAsync(Guid id)
@@ -108,7 +112,7 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
     public virtual async Task<ProductImportJobStatusDto> GetImportJobAsync(Guid jobId)
     {
         var job = await _importJobRepository.GetAsync(jobId);
-        var errors = await _importErrorRepository.GetListAsync(e => e.JobId == jobId);
+        var errors = await _importErrorRepository.GetByJobIdAsync(jobId);
 
         return new ProductImportJobStatusDto
         {
@@ -117,7 +121,7 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
             Status       = job.Status,
             TotalLines   = job.TotalLines,
             SuccessCount = job.SuccessCount,
-            FailureCount = job.FailureCount,
+            FailureCount = errors.Count,
             CompletedAt  = job.CompletedAt,
             Errors       = errors.Select(e => new ImportJobErrorDto
             {
@@ -144,7 +148,8 @@ public class ProductAppService : AppTechCommerceAppService, IProductAppService, 
         var job = new ProductImportJob(jobId, fileName, blobName, userId);
         await _importJobRepository.InsertAsync(job, autoSave: true, cancellationToken: cancellationToken);
 
-        await _backgroundJobManager.EnqueueAsync(new ProductImportJobArgs { JobId = job.Id });
+        _unitOfWorkManager.Current?.OnCompleted(async () =>
+            await _backgroundJobManager.EnqueueAsync(new ProductImportJobArgs { JobId = job.Id }));
 
         return new ProductImportCsvResultDto { JobId = job.Id };
     }

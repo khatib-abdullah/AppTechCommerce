@@ -9,7 +9,6 @@ using AppTechCommerce.Localization;
 using AppTechCommerce.Products;
 using Microsoft.Extensions.Localization;
 using Volo.Abp.DependencyInjection;
-using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Guids;
 using Volo.Abp.Uow;
 
@@ -21,7 +20,7 @@ public class ProductImportProcessor : ITransientDependency
 
     private readonly IProductRepository _productRepository;
     private readonly ProductManager _productManager;
-    private readonly IRepository<ProductImportError, Guid> _errorRepository;
+    private readonly IProductImportErrorRepository _errorRepository;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
     private readonly IGuidGenerator _guidGenerator;
     private readonly IStringLocalizer<AppTechCommerceResource> _localizer;
@@ -29,7 +28,7 @@ public class ProductImportProcessor : ITransientDependency
     public ProductImportProcessor(
         IProductRepository productRepository,
         ProductManager productManager,
-        IRepository<ProductImportError, Guid> errorRepository,
+        IProductImportErrorRepository errorRepository,
         IUnitOfWorkManager unitOfWorkManager,
         IGuidGenerator guidGenerator,
         IStringLocalizer<AppTechCommerceResource> localizer)

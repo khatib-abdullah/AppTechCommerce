@@ -1,14 +1,15 @@
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using AppTechCommerce.ProductImports;
 using AppTechCommerce.Products;
 using AppTechCommerce.Products.Dtos;
+using AppTechCommerce.Settings;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
+using Volo.Abp.Settings;
 
 namespace AppTechCommerce.Controllers.Products;
 
@@ -18,11 +19,16 @@ public class ProductsController : AppTechCommerceController, IProductAppService
 {
     private readonly IProductAppService _productAppService;
     private readonly IProductImportAppService _importAppService;
+    private readonly ISettingProvider _settingProvider;
 
-    public ProductsController(IProductAppService productAppService, IProductImportAppService importAppService)
+    public ProductsController(
+        IProductAppService productAppService,
+        IProductImportAppService importAppService,
+        ISettingProvider settingProvider)
     {
         _productAppService = productAppService;
         _importAppService = importAppService;
+        _settingProvider = settingProvider;
     }
 
     [HttpGet("{id}")]
@@ -59,10 +65,23 @@ public class ProductsController : AppTechCommerceController, IProductAppService
         if (file is null || file.Length == 0)
             throw new UserFriendlyException("Please upload a non-empty CSV file.");
 
-        using var stream = new MemoryStream();
-        await file.CopyToAsync(stream, cancellationToken);
+        var maxSizeStr = await _settingProvider.GetOrNullAsync(AppTechCommerceSettings.ProductImport.MaxFileSizeBytes);
+        var maxSize = long.TryParse(maxSizeStr, out var parsed) ? parsed : 1L * 1024 * 1024 * 1024;
+
+        if (file.Length > maxSize)
+            throw new UserFriendlyException(
+                $"File size {FormatBytes(file.Length)} exceeds the maximum allowed size of {FormatBytes(maxSize)}.");
+
+        var csvBytes = await file.GetAllBytesAsync();
 
         var userId = CurrentUser.Id?.ToString();
-        return await _importAppService.ImportCsvAsync(stream.ToArray(), file.FileName, userId, cancellationToken);
+        return await _importAppService.ImportCsvAsync(csvBytes, file.FileName, userId, cancellationToken);
     }
+
+    private static string FormatBytes(long bytes) => bytes switch
+    {
+        >= 1L * 1024 * 1024 * 1024 => $"{bytes / (1024.0 * 1024 * 1024):F1} GB",
+        >= 1L * 1024 * 1024        => $"{bytes / (1024.0 * 1024):F1} MB",
+        _                          => $"{bytes / 1024.0:F1} KB"
+    };
 }

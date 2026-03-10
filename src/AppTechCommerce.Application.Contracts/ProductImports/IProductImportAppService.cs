@@ -9,7 +9,6 @@ namespace AppTechCommerce.ProductImports;
 
 public interface IProductImportAppService : IApplicationService
 {
-    [DisableValidation]
     Task<ProductImportCsvResultDto> ImportCsvAsync(byte[] csvBytes, string fileName, string? userId, CancellationToken cancellationToken = default);
     Task<ProductImportJobStatusDto> GetImportJobAsync(Guid jobId);
 }

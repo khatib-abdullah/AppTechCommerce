@@ -4,7 +4,6 @@ using System.Text;
 using System.Threading.Tasks;
 using AppTechCommerce.Products;
 using Shouldly;
-using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Modularity;
 using Xunit;
 
@@ -15,13 +14,13 @@ public abstract class ProductImportProcessor_Tests<TStartupModule> : AppTechComm
 {
     private readonly ProductImportProcessor _processor;
     private readonly IProductRepository _productRepository;
-    private readonly IRepository<ProductImportError, Guid> _errorRepository;
+    private readonly IProductImportErrorRepository _errorRepository;
 
     protected ProductImportProcessor_Tests()
     {
         _processor = GetRequiredService<ProductImportProcessor>();
         _productRepository = GetRequiredService<IProductRepository>();
-        _errorRepository = GetRequiredService<IRepository<ProductImportError, Guid>>();
+        _errorRepository = GetRequiredService<IProductImportErrorRepository>();
     }
 
     private static Stream Csv(string content) =>
@@ -79,7 +78,7 @@ public abstract class ProductImportProcessor_Tests<TStartupModule> : AppTechComm
         result.SuccessCount.ShouldBe(0);
         result.FailureCount.ShouldBe(1);
 
-        var errors = await _errorRepository.GetListAsync(e => e.JobId == jobId);
+        var errors = await _errorRepository.GetByJobIdAsync(jobId);
         errors.Count.ShouldBe(1);
         errors[0].ErrorMessage.ShouldContain("Insufficient");
         errors[0].LineNumber.ShouldBe(2);
@@ -96,7 +95,7 @@ public abstract class ProductImportProcessor_Tests<TStartupModule> : AppTechComm
         result.FailureCount.ShouldBe(1);
         result.SuccessCount.ShouldBe(0);
 
-        var errors = await _errorRepository.GetListAsync(e => e.JobId == jobId);
+        var errors = await _errorRepository.GetByJobIdAsync(jobId);
         errors.Count.ShouldBe(1);
         errors[0].ErrorMessage.ShouldContain("Invalid numeric");
     }
@@ -124,7 +123,7 @@ public abstract class ProductImportProcessor_Tests<TStartupModule> : AppTechComm
         result.FailureCount.ShouldBe(1);
         result.SuccessCount.ShouldBe(0);
 
-        var errors = await _errorRepository.GetListAsync(e => e.JobId == jobId);
+        var errors = await _errorRepository.GetByJobIdAsync(jobId);
         errors.Count.ShouldBe(1);
     }
 

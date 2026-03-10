@@ -2,13 +2,14 @@ using System;
 using System.Threading.Tasks;
 using Volo.Abp.BackgroundJobs;
 using Volo.Abp.BlobStoring;
+using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.EventBus.Local;
 using Volo.Abp.Timing;
 
 namespace AppTechCommerce.ProductImports;
 
-public class ProductImportJobWorker : AsyncBackgroundJob<ProductImportJobArgs>
+public class ProductImportJobWorker : AsyncBackgroundJob<ProductImportJobArgs>, ITransientDependency
 {
     private readonly IRepository<ProductImportJob, Guid> _jobRepository;
     private readonly ILocalEventBus _eventBus;
