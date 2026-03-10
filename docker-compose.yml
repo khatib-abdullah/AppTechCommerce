@@ -12,6 +12,9 @@ services:
       ConnectionStrings__Default: "Host=postgres;Port=5432;Database=AppTechCommerce;User ID=postgres;Password=12345678;"
       OpenIddict__Applications__AppTechCommerce_App__RootUrl: "http://localhost:4200"
       OpenIddict__Applications__AppTechCommerce_Swagger__RootUrl: "http://localhost:44347"
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: "no"
 
   api:

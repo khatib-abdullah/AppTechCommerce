@@ -48,3 +48,7 @@ volumes:
   postgres_data:
   minio_data:
   redis_data:
+
+networks:
+  default:
+    name: apptechcommerce_default
