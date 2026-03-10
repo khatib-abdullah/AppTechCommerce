@@ -55,6 +55,19 @@ public class ProductsController : AppTechCommerceController, IProductAppService
     public virtual Task<ProductImportJobStatusDto> GetImportJobAsync(Guid jobId)
         => _importAppService.GetImportJobAsync(jobId);
 
+    [HttpGet("import-jobs/{jobId}/errors")]
+    public virtual Task<PagedResultDto<ImportJobErrorDto>> GetImportJobErrorsAsync(Guid jobId, [FromQuery] PagedResultRequestDto input)
+        => _importAppService.GetImportJobErrorsAsync(jobId, input);
+
+    [HttpPost("import-google-drive")]
+    public virtual async Task<ProductImportCsvResultDto> ImportFromGoogleDrive(
+        [FromBody] ImportFromGoogleDriveInput input,
+        CancellationToken cancellationToken)
+    {
+        var userId = CurrentUser.Id?.ToString();
+        return await _importAppService.ImportFromGoogleDriveAsync(input, userId, cancellationToken);
+    }
+
     [HttpPost("import-csv")]
     [Consumes("multipart/form-data")]
     [IgnoreAntiforgeryToken]

@@ -41,6 +41,7 @@ using Volo.Abp.Identity;
 using Volo.Abp.OpenIddict;
 using Volo.Abp.Swashbuckle;
 using Volo.Abp.Studio.Client.AspNetCore;
+using Volo.Abp.Caching.StackExchangeRedis;
 using Volo.Abp.Security.Claims;
 
 namespace AppTechCommerce;
@@ -56,7 +57,8 @@ namespace AppTechCommerce;
     typeof(AbpAccountWebOpenIddictModule),
     typeof(AbpSwashbuckleModule),
     typeof(AbpAspNetCoreSerilogModule),
-    typeof(AbpBackgroundJobsHangfireModule)
+    typeof(AbpBackgroundJobsHangfireModule),
+    typeof(AbpCachingStackExchangeRedisModule)
     )]
 public class AppTechCommerceHttpApiHostModule : AbpModule
 {
@@ -127,6 +129,7 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
         ConfigureSwagger(context, configuration);
         ConfigureVirtualFileSystem(context);
         ConfigureCors(context, configuration);
+        ConfigureGoogleDrive(context);
     }
 
     private void ConfigureStudio(IHostEnvironment hostingEnvironment)
@@ -276,6 +279,16 @@ public class AppTechCommerceHttpApiHostModule : AbpModule
     private void ConfigureHealthChecks(ServiceConfigurationContext context)
     {
         context.Services.AddAppTechCommerceHealthChecks();
+    }
+
+    private static void ConfigureGoogleDrive(ServiceConfigurationContext context)
+    {
+        context.Services.AddHttpClient(AppTechCommerce.ProductImports.GoogleDriveHttpClientName.Name, client =>
+        {
+            client.DefaultRequestHeaders.Add("User-Agent",
+                "Mozilla/5.0 (compatible; AppTechCommerce-Importer/1.0)");
+            client.Timeout = TimeSpan.FromMinutes(10);
+        });
     }
 
 

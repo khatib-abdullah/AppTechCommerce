@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Volo.Abp.BackgroundJobs;
 using Volo.Abp.BlobStoring;
@@ -33,7 +34,16 @@ public class ProductImportJobWorker : AsyncBackgroundJob<ProductImportJobArgs>, 
 
     public override async Task ExecuteAsync(ProductImportJobArgs args)
     {
-        var job = await _jobRepository.GetAsync(args.JobId);
+        // Guard 1: stale Hangfire job (DB row missing) — skip silently
+        var job = await _jobRepository.FindAsync(args.JobId);
+        if (job is null) return;
+
+        // Guard 2: idempotency — skip if already in a terminal state from a prior attempt
+        if (job.Status is ProductImportStatus.Completed
+                       or ProductImportStatus.CompletedWithErrors
+                       or ProductImportStatus.Failed)
+            return;
+
         job.Start();
         await _jobRepository.UpdateAsync(job, autoSave: true);
 
@@ -42,8 +52,21 @@ public class ProductImportJobWorker : AsyncBackgroundJob<ProductImportJobArgs>, 
 
         try
         {
-            await using var blobStream = await _blobContainer.GetAsync(blobName);
-            result = await _processor.ProcessAsync(blobStream, job.Id);
+            Stream blobStream;
+            try
+            {
+                blobStream = await _blobContainer.GetAsync(blobName);
+            }
+            catch (Exception)
+            {
+                // Guard 3: blob missing (deleted on a prior attempt) — mark failed, no retry
+                job.MarkFailed(_clock.Now);
+                await _jobRepository.UpdateAsync(job, autoSave: true);
+                return;
+            }
+
+            await using (blobStream)
+                result = await _processor.ProcessAsync(blobStream, job.Id);
 
             job.Complete(result.TotalLines, result.SuccessCount, result.FailureCount, _clock.Now);
             await _jobRepository.UpdateAsync(job, autoSave: true);
@@ -56,7 +79,9 @@ public class ProductImportJobWorker : AsyncBackgroundJob<ProductImportJobArgs>, 
         }
         finally
         {
-            await _blobContainer.DeleteAsync(blobName);
+            // Guard 4: BlobName is cleared by Complete()/MarkFailed() — skip delete if already gone
+            if (!string.IsNullOrWhiteSpace(blobName))
+                await _blobContainer.DeleteAsync(blobName);
         }
 
         await _eventBus.PublishAsync(new ProductImportCompletedEvent

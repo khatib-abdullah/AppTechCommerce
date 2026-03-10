@@ -11,6 +11,8 @@ public static class AppTechCommerceDomainErrorCodes
     public const string ProductStockNegative       = "AppTechCommerce:Products:00007";
     public const string ProductDescriptionTooLong  = "AppTechCommerce:Products:00008";
 
-    public const string ProductImportEmptyFile    = "AppTechCommerce:ProductImport:00001";
-    public const string ProductImportFileTooLarge = "AppTechCommerce:ProductImport:00002";
+    public const string ProductImportEmptyFile            = "AppTechCommerce:ProductImport:00001";
+    public const string ProductImportFileTooLarge         = "AppTechCommerce:ProductImport:00002";
+    public const string GoogleDriveDownloadFailed         = "AppTechCommerce:ProductImport:00003";
+    public const string GoogleDriveFileNotPublic          = "AppTechCommerce:ProductImport:00004";
 }

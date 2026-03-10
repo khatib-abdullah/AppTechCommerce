@@ -68,6 +68,20 @@ public class ProductManager : AppTechCommerceDomainService
         product.SetSku(newSku);
     }
 
+    /// <summary>
+    /// Creates a Product without a DB uniqueness check.
+    /// Caller must guarantee SKU uniqueness (e.g. via <see cref="IProductRepository.GetExistingSkusAsync"/>).
+    /// </summary>
+    public virtual Product CreateForBulk(
+        string name,
+        decimal price,
+        int stockQuantity,
+        string sku,
+        string? description = null)
+    {
+        return new Product(GuidGenerator.Create(), name, price, stockQuantity, sku, description);
+    }
+
     protected virtual async Task EnsureSkuUniqueAsync(string sku, Guid? excludeId = null)
     {
         if (await _productRepository.IsSkuExistsAsync(sku, excludeId))

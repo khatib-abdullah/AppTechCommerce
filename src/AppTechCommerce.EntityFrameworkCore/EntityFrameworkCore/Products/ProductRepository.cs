@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,5 +32,12 @@ public class ProductRepository
         }
 
         return await query.AnyAsync(cancellationToken);
+    }
+
+    public async Task<HashSet<string>> GetAllSkusAsync(CancellationToken cancellationToken = default)
+    {
+        var dbSet = await GetDbSetAsync();
+        var skus = await dbSet.Select(p => p.Sku).ToListAsync(cancellationToken);
+        return new HashSet<string>(skus, StringComparer.OrdinalIgnoreCase);
     }
 }
