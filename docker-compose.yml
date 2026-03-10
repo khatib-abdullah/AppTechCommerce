@@ -29,9 +29,12 @@ services:
       AuthServer__Authority: "http://localhost:44347"
       AuthServer__RequireHttpsMetadata: "false"
       Minio__EndPoint: "minio:9000"
+      Redis__Configuration: "redis:6379"
     depends_on:
       migrator:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
   angular:
     build:
