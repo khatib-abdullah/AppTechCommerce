@@ -1,5 +1,8 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using System.Threading.Tasks;
+using AppTechCommerce.Orders;
+using Volo.Abp;
 using Volo.Abp.Account;
+using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.FeatureManagement;
 using Volo.Abp.Identity;
 using Volo.Abp.Mapperly;
@@ -19,9 +22,13 @@ namespace AppTechCommerce;
     typeof(AbpIdentityApplicationModule),
     typeof(AbpAccountApplicationModule),
     typeof(AbpTenantManagementApplicationModule),
-    typeof(AbpSettingManagementApplicationModule)
+    typeof(AbpSettingManagementApplicationModule),
+    typeof(AbpBackgroundWorkersModule)
     )]
 public class AppTechCommerceApplicationModule : AbpModule
 {
-
+    public override async Task OnApplicationInitializationAsync(ApplicationInitializationContext context)
+    {
+        await context.AddBackgroundWorkerAsync<OrderExpiryWorker>();
+    }
 }

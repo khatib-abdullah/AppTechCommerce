@@ -15,4 +15,10 @@ public static class AppTechCommerceDomainErrorCodes
     public const string ProductImportFileTooLarge         = "AppTechCommerce:ProductImport:00002";
     public const string GoogleDriveDownloadFailed         = "AppTechCommerce:ProductImport:00003";
     public const string GoogleDriveFileNotPublic          = "AppTechCommerce:ProductImport:00004";
+
+    public const string OrderInsufficientStock          = "AppTechCommerce:Orders:00001";
+    public const string OrderCannotBeCancelled          = "AppTechCommerce:Orders:00002";
+    public const string OrderAlreadyCancelled           = "AppTechCommerce:Orders:00003";
+    public const string OrderInvalidStatusTransition    = "AppTechCommerce:Orders:00004";
+    public const string OrderNoItems                    = "AppTechCommerce:Orders:00005";
 }

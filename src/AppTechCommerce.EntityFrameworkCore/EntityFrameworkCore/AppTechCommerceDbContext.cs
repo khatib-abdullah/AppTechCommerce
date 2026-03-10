@@ -1,3 +1,4 @@
+using AppTechCommerce.Orders;
 using AppTechCommerce.ProductImports;
 using AppTechCommerce.Products;
 using Microsoft.EntityFrameworkCore;
@@ -30,8 +31,9 @@ public class AppTechCommerceDbContext :
     public DbSet<Product> Products { get; set; }
     public DbSet<ProductImportJob> ProductImportJobs { get; set; }
     public DbSet<ProductImportError> ProductImportErrors { get; set; }
-
-    /* Add DbSet properties for your Aggregate Roots / Entities here. */
+    public DbSet<Order> Orders { get; set; }
+    public DbSet<OrderItem> OrderItems { get; set; }
+    public DbSet<OrderStatusHistory> OrderStatusHistories { get; set; }
 
 
     #region Entities from the modules
@@ -66,7 +68,6 @@ public class AppTechCommerceDbContext :
     public AppTechCommerceDbContext(DbContextOptions<AppTechCommerceDbContext> options)
         : base(options)
     {
-
     }
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -89,7 +90,11 @@ public class AppTechCommerceDbContext :
 
         builder.Entity<Product>(b =>
         {
-            b.ToTable(AppTechCommerceConsts.DbTablePrefix + "Products", AppTechCommerceConsts.DbSchema);
+            b.ToTable(AppTechCommerceConsts.DbTablePrefix + "Products", AppTechCommerceConsts.DbSchema, t =>
+            {
+                t.HasCheckConstraint("CK_AppProducts_StockQuantity_NonNegative", "\"StockQuantity\" >= 0");
+                t.HasCheckConstraint("CK_AppProducts_Price_NonNegative", "\"Price\" >= 0");
+            });
             b.ConfigureByConvention();
             b.Property(p => p.Name).IsRequired().HasMaxLength(ProductConsts.MaxNameLength);
             b.Property(p => p.Description).HasMaxLength(ProductConsts.MaxDescriptionLength);
@@ -115,6 +120,39 @@ public class AppTechCommerceDbContext :
             b.Property(e => e.RawLine).HasMaxLength(2048);
             b.Property(e => e.ErrorMessage).IsRequired().HasMaxLength(1024);
             b.HasIndex(e => e.JobId);
+        });
+
+        builder.Entity<Order>(b =>
+        {
+            b.ToTable(AppTechCommerceConsts.DbTablePrefix + "Orders", AppTechCommerceConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(o => o.Status).IsRequired();
+            b.HasMany(o => o.Items).WithOne().HasForeignKey(i => i.OrderId).IsRequired();
+            b.Navigation(o => o.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
+            b.HasMany(o => o.StatusHistory).WithOne().HasForeignKey(h => h.OrderId).IsRequired();
+            b.Navigation(o => o.StatusHistory).HasField("_statusHistory").UsePropertyAccessMode(PropertyAccessMode.Field);
+            b.HasIndex(o => new { o.Status, o.CreationTime });
+            b.HasIndex(o => o.CreatorId);
+        });
+
+        builder.Entity<OrderItem>(b =>
+        {
+            b.ToTable(AppTechCommerceConsts.DbTablePrefix + "OrderItems", AppTechCommerceConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(i => i.Quantity).IsRequired();
+            b.Property(i => i.UnitPrice).HasColumnType("numeric(18,2)").IsRequired();
+            b.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).IsRequired().OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(i => i.OrderId);
+            b.HasIndex(i => i.ProductId);
+        });
+
+        builder.Entity<OrderStatusHistory>(b =>
+        {
+            b.ToTable(AppTechCommerceConsts.DbTablePrefix + "OrderStatusHistories", AppTechCommerceConsts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(h => h.ToStatus).IsRequired();
+            b.Property(h => h.OccurredAt).IsRequired();
+            b.HasIndex(h => h.OrderId);
         });
     }
 }

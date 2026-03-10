@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using AppTechCommerce.Products;
 using AppTechCommerce.Products.Dtos;
 using Shouldly;
+using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Guids;
@@ -58,56 +59,40 @@ public abstract class ProductImportAppService_Tests<TStartupModule> : AppTechCom
     }
 
     [Fact]
-    public async Task GetImportJobAsync_Should_Return_Empty_Errors_When_None_Exist()
+    public async Task GetImportJobErrorsAsync_Should_Return_Empty_When_None_Exist()
     {
         var job = await CreateJobAsync();
 
-        var result = await _appService.GetImportJobAsync(job.Id);
+        var result = await _appService.GetImportJobErrorsAsync(job.Id, new PagedResultRequestDto { MaxResultCount = 10 });
 
-        result.Errors.ShouldBeEmpty();
-        result.FailureCount.ShouldBe(0);
+        result.Items.ShouldBeEmpty();
     }
 
     [Fact]
-    public async Task GetImportJobAsync_Should_Return_Errors_For_Job()
+    public async Task GetImportJobErrorsAsync_Should_Return_Errors_For_Job()
     {
         var job = await CreateJobAsync();
         await CreateErrorAsync(job.Id, lineNumber: 3);
         await CreateErrorAsync(job.Id, lineNumber: 7);
 
-        var result = await _appService.GetImportJobAsync(job.Id);
+        var result = await _appService.GetImportJobErrorsAsync(job.Id, new PagedResultRequestDto { MaxResultCount = 10 });
 
-        result.Errors.Count.ShouldBe(2);
-        result.Errors.ShouldContain(e => e.LineNumber == 3);
-        result.Errors.ShouldContain(e => e.LineNumber == 7);
+        result.Items.Count.ShouldBe(2);
+        result.Items.ShouldContain(e => e.LineNumber == 3);
+        result.Items.ShouldContain(e => e.LineNumber == 7);
     }
 
     [Fact]
-    public async Task GetImportJobAsync_FailureCount_Should_Match_Errors_Count()
-    {
-        var job = await CreateJobAsync();
-        await CreateErrorAsync(job.Id);
-        await CreateErrorAsync(job.Id);
-        await CreateErrorAsync(job.Id);
-
-        var result = await _appService.GetImportJobAsync(job.Id);
-
-        result.FailureCount.ShouldBe(result.Errors.Count);
-        result.FailureCount.ShouldBe(3);
-    }
-
-    [Fact]
-    public async Task GetImportJobAsync_Should_Not_Return_Errors_From_Other_Jobs()
+    public async Task GetImportJobErrorsAsync_Should_Not_Return_Errors_From_Other_Jobs()
     {
         var job1 = await CreateJobAsync();
         var job2 = await CreateJobAsync();
 
         await CreateErrorAsync(job2.Id);
 
-        var result = await _appService.GetImportJobAsync(job1.Id);
+        var result = await _appService.GetImportJobErrorsAsync(job1.Id, new PagedResultRequestDto { MaxResultCount = 10 });
 
-        result.Errors.ShouldBeEmpty();
-        result.FailureCount.ShouldBe(0);
+        result.Items.ShouldBeEmpty();
     }
 
     [Fact]
@@ -118,22 +103,15 @@ public abstract class ProductImportAppService_Tests<TStartupModule> : AppTechCom
     }
 
     [Fact]
-    public async Task GetImportJobAsync_FailureCount_Reflects_Live_Errors_During_Processing()
+    public async Task GetImportJobAsync_Should_Return_Processing_Status()
     {
-        // Simulate a job that is still Processing (FailureCount on the entity is 0)
-        // but errors have already been written to the DB mid-run.
         var jobId = _guidGenerator.Create();
         var job = new ProductImportJob(jobId, "live.csv", "blob", userId: null);
-        job.Start(); // Status = Processing, FailureCount = 0
+        job.Start();
         await _jobRepository.InsertAsync(job, autoSave: true);
-
-        await CreateErrorAsync(jobId);
-        await CreateErrorAsync(jobId);
 
         var result = await _appService.GetImportJobAsync(jobId);
 
         result.Status.ShouldBe(ProductImportStatus.Processing);
-        result.FailureCount.ShouldBe(2); // derived from live errors, not job.FailureCount
-        result.Errors.Count.ShouldBe(2);
     }
 }

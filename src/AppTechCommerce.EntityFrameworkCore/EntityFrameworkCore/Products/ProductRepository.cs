@@ -40,4 +40,21 @@ public class ProductRepository
         var skus = await dbSet.Select(p => p.Sku).ToListAsync(cancellationToken);
         return new HashSet<string>(skus, StringComparer.OrdinalIgnoreCase);
     }
+
+    public async Task<bool> TryDecrementStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default)
+    {
+        var dbSet = await GetDbSetAsync();
+        var affected = await dbSet
+            .Where(p => p.Id == productId && p.StockQuantity >= quantity)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, p => p.StockQuantity - quantity), cancellationToken);
+        return affected > 0;
+    }
+
+    public async Task RestoreStockAsync(Guid productId, int quantity, CancellationToken cancellationToken = default)
+    {
+        var dbSet = await GetDbSetAsync();
+        await dbSet
+            .Where(p => p.Id == productId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.StockQuantity, p => p.StockQuantity + quantity), cancellationToken);
+    }
 }

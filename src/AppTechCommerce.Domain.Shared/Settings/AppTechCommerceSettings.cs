@@ -9,4 +9,13 @@ public static class AppTechCommerceSettings
         /// <summary>Maximum CSV upload size in bytes. Key: AppTechCommerce.ProductImport.MaxFileSizeBytes</summary>
         public const string MaxFileSizeBytes = Prefix + ".ProductImport.MaxFileSizeBytes";
     }
+
+    public static class OrderExpiry
+    {
+        /// <summary>How often to sweep for expired pending orders (minutes). Key: AppTechCommerce.OrderExpiry.CheckIntervalMinutes</summary>
+        public const string CheckIntervalMinutes = Prefix + ".OrderExpiry.CheckIntervalMinutes";
+
+        /// <summary>Minutes a Pending order may remain before being expired. Key: AppTechCommerce.OrderExpiry.PendingTimeoutMinutes</summary>
+        public const string PendingTimeoutMinutes = Prefix + ".OrderExpiry.PendingTimeoutMinutes";
+    }
 }
